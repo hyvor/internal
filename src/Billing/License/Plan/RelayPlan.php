@@ -28,7 +28,7 @@ class RelayPlan extends PlanAbstract
         $this->version(1, function () {
             $this->plan(
                 'starter',
-                30,
+                20,
                 new RelayLicense(
                     emails: 150_000,
                     projects: 3,
@@ -42,7 +42,7 @@ class RelayPlan extends PlanAbstract
 
             $this->plan(
                 'pro',
-                90,
+                60,
                 new RelayLicense(
                     emails: 900_000,
                     projects: 5,
