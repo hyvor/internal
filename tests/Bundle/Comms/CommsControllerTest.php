@@ -11,10 +11,26 @@ use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[CoversClass(CommsController::class)]
 class CommsControllerTest extends SymfonyTestCase
 {
+
+    protected function setUp(): void
+    {
+        putenv('DEPLOYMENT=cloud');
+        putenv('COMMS_KEY=' . base64_encode('test-comms-key'));
+        parent::setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        putenv('DEPLOYMENT');
+        putenv('COMMS_KEY');
+    }
 
     private function comms(): Comms
     {
@@ -138,6 +154,37 @@ class CommsControllerTest extends SymfonyTestCase
             '{"message":"big bang did not happen","status":422}',
             (string)$response->getContent()
         );
+    }
+
+    public function test_rejects_non_cloud_deployments(): void
+    {
+        $this->kernel->shutdown();
+        putenv('DEPLOYMENT=on-prem');
+        parent::setUp();
+
+        $payload = json_encode(['event' => serialize(new TestEventToCore(1)), 'at' => time()], JSON_THROW_ON_ERROR);
+        $request = Request::create('/api/comms/event', 'POST', content: $payload);
+        $request->headers->set('Content-Type', 'application/json');
+        $request->headers->set('X-Signature', $this->comms()->signature($payload));
+
+        $this->expectException(NotFoundHttpException::class);
+        $this->kernel->handle($request, catch: false);
+    }
+
+    public function test_rejects_empty_comms_key(): void
+    {
+        $this->kernel->shutdown();
+        putenv('COMMS_KEY');
+        parent::setUp();
+
+        $payload = json_encode(['event' => serialize(new TestEventToCore(1)), 'at' => time()], JSON_THROW_ON_ERROR);
+        $request = Request::create('/api/comms/event', 'POST', content: $payload);
+        $request->headers->set('Content-Type', 'application/json');
+        $request->headers->set('X-Signature', hash_hmac('sha256', $payload, ''));
+
+        $this->expectException(HttpException::class);
+        $this->expectExceptionMessage('comms is not configured');
+        $this->kernel->handle($request, catch: false);
     }
 
 }
