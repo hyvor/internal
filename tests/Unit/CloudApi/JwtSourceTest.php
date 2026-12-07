@@ -22,6 +22,9 @@ class JwtSourceTest extends \PHPUnit\Framework\TestCase
         $forInternal = JwtSource::forInternal(Component::CORE);
         $this->assertSame('internal:core', $forInternal->getSource());
 
+        $forOAuth = JwtSource::forOAuth('https://example.com/client.json');
+        $this->assertSame('oauth:https://example.com/client.json', $forOAuth->getSource());
+
     }
 
     public function test_jwt_source_from_string(): void
@@ -34,6 +37,9 @@ class JwtSourceTest extends \PHPUnit\Framework\TestCase
 
         $fromInternal = JwtSource::fromString('internal:core');
         $this->assertSame('internal:core', $fromInternal->getSource());
+
+        $fromOAuth = JwtSource::fromString('oauth:https://example.com/client.json');
+        $this->assertSame('oauth:https://example.com/client.json', $fromOAuth->getSource());
     }
 
 }

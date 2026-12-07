@@ -11,6 +11,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * for developer API usage, dev:<app_id>
  * for cloud API usage, cloud:<cloud_api_key_id>
  * for internal API usage, internal:<component_name>
+ * for OAuth clients, oauth:<client_id>
  */
 #[Exclude]
 class JwtSource
@@ -36,6 +37,11 @@ class JwtSource
         return new self(JwtSourceType::INTERNAL, $component->value);
     }
 
+    public static function forOAuth(string $clientId): self
+    {
+        return new self(JwtSourceType::OAUTH, $clientId);
+    }
+
     public static function fromString(string $src): self
     {
         if (str_starts_with($src, 'dev:')) {
@@ -49,6 +55,8 @@ class JwtSource
                 throw new \InvalidArgumentException('Invalid component name in JWT source: ' . $componentName);
             }
             return self::forInternal($component);
+        } elseif (str_starts_with($src, 'oauth:')) {
+            return self::forOAuth(substr($src, 6));
         } else {
             throw new \InvalidArgumentException('Invalid JWT source: ' . $src);
         }
@@ -60,6 +68,7 @@ class JwtSource
             JwtSourceType::DEVELOPER_APP => 'dev:' . $this->identifier,
             JwtSourceType::CLOUD => 'cloud:' . $this->identifier,
             JwtSourceType::INTERNAL => 'internal:' . $this->identifier,
+            JwtSourceType::OAUTH => 'oauth:' . $this->identifier,
         };
     }
 

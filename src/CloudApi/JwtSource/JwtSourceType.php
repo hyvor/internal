@@ -20,4 +20,9 @@ enum JwtSourceType
      */
     case DEVELOPER_APP;
 
+    /**
+     * a jwt issued by the OAuth server to a client
+     */
+    case OAUTH;
+
 }
