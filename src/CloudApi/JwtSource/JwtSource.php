@@ -11,7 +11,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * for developer API usage, dev:<app_id>
  * for cloud API usage, cloud:<cloud_api_key_id>
  * for internal API usage, internal:<component_name>
- * for OAuth clients, oauth:<client_id>
+ * for OAuth clients, oauth:<family_id>
  */
 #[Exclude]
 class JwtSource
@@ -37,9 +37,9 @@ class JwtSource
         return new self(JwtSourceType::INTERNAL, $component->value);
     }
 
-    public static function forOAuth(string $clientId): self
+    public static function forOAuth(string $familyId): self
     {
-        return new self(JwtSourceType::OAUTH, $clientId);
+        return new self(JwtSourceType::OAUTH, $familyId);
     }
 
     public static function fromString(string $src): self

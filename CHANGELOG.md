@@ -3,7 +3,7 @@
 - `Hyvor\Internal\Auth\Dto\Organization` gained `has_payment_method` (bool), populated by
   `ToCore\Organization\GetOrganizations` when `includeBillingInfo` is true
 - New Comms event: ToCore\Billing\CreateSubscription
-- New `JwtSource` type for OAuth clients: `oauth:<client_id>` (`JwtSource::forOAuth()`)
+- New `JwtSource` type for OAuth clients: `oauth:<family_id>` (`JwtSource::forOAuth()`)
 
 ## 4.0.0 - 2026-02-01
 

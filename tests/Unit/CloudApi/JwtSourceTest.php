@@ -22,8 +22,8 @@ class JwtSourceTest extends \PHPUnit\Framework\TestCase
         $forInternal = JwtSource::forInternal(Component::CORE);
         $this->assertSame('internal:core', $forInternal->getSource());
 
-        $forOAuth = JwtSource::forOAuth('https://example.com/client.json');
-        $this->assertSame('oauth:https://example.com/client.json', $forOAuth->getSource());
+        $forOAuth = JwtSource::forOAuth('f3a9c1d2e4b5a6978877665544332211');
+        $this->assertSame('oauth:f3a9c1d2e4b5a6978877665544332211', $forOAuth->getSource());
 
     }
 
@@ -38,8 +38,8 @@ class JwtSourceTest extends \PHPUnit\Framework\TestCase
         $fromInternal = JwtSource::fromString('internal:core');
         $this->assertSame('internal:core', $fromInternal->getSource());
 
-        $fromOAuth = JwtSource::fromString('oauth:https://example.com/client.json');
-        $this->assertSame('oauth:https://example.com/client.json', $fromOAuth->getSource());
+        $fromOAuth = JwtSource::fromString('oauth:f3a9c1d2e4b5a6978877665544332211');
+        $this->assertSame('oauth:f3a9c1d2e4b5a6978877665544332211', $fromOAuth->getSource());
     }
 
 }
