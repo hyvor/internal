@@ -23,7 +23,11 @@ readonly class ConsoleAuthResults
         private ?JwtSource $jwtSource = null,
 
         // for product API key
-        private ?object $productApiKey = null
+        private ?object $productApiKey = null,
+
+        // for cloud token: the resources the token is limited to. null: not limited
+        /** @var list<int>|null */
+        private ?array $allowedResourceIds = null,
     ) {
         if ($this->accessType === AccessType::SESSION) {
             assert($user !== null);
@@ -51,6 +55,14 @@ readonly class ConsoleAuthResults
     public function getResource(): ?object
     {
         return $this->resource;
+    }
+
+    /**
+     * @return list<int>|null
+     */
+    public function getAllowedResourceIds(): ?array
+    {
+        return $this->allowedResourceIds;
     }
 
     public function getProductApiKey(): ?object

@@ -93,6 +93,23 @@ abstract class ConsoleApiAuthorizationListenerAbstract
      */
     abstract protected function getUserResourceScopes(object $resource, int $userId): null|array;
 
+    /**
+     * The ID of the resource, to check it against the resources a cloud token is limited to.
+     * By default, calls getId() on the resource. Override if the resource has no getId().
+     *
+     * @param TResource $resource
+     */
+    protected function getResourceId(object $resource): int
+    {
+        if (!method_exists($resource, 'getId')) {
+            throw new \LogicException(
+                'Resource ' . get_class($resource) . ' has no getId(). Override getResourceId() in the listener.'
+            );
+        }
+
+        return (int)$resource->getId();
+    }
+
     protected function onProductApiKeyUse(object $apiKeyModel): void
     {
         // optional to implement
@@ -192,11 +209,22 @@ abstract class ConsoleApiAuthorizationListenerAbstract
             }
         }
 
+        $allowedResourceIds = $cloudToken->getResourceIdsFor($this->internalConfig->getComponent());
+
+        if (
+            $resource !== null &&
+            $allowedResourceIds !== null &&
+            !in_array($this->getResourceId($resource), $allowedResourceIds, true)
+        ) {
+            throw new AccessDeniedHttpException('This token does not have access to this resource.');
+        }
+
         return new ConsoleAuthResults(
             accessType: AccessType::CLOUD_TOKEN,
             organizationId: $cloudToken->getOrganizationId(),
             resource: $resource,
-            jwtSource: $cloudToken->getSource()
+            jwtSource: $cloudToken->getSource(),
+            allowedResourceIds: $allowedResourceIds,
         );
     }
 

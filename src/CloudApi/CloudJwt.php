@@ -34,7 +34,13 @@ class CloudJwt
     private JwtSource $src;
 
     /**
-     * @param array<string, string> $data
+     * Resources the token is limited to, per component
+     * @var array<string, list<int>>|null
+     */
+    private ?array $resources = null;
+
+    /**
+     * @param array<string, mixed> $data
      * @throws JwtDecodeException
      */
     public static function fromArray(array $data): self
@@ -42,13 +48,14 @@ class CloudJwt
         $jwt = new self();
 
         try {
-            $jwt->iss = $data['iss'];
-            $jwt->sub = $data['sub'];
-            $jwt->iat = (int) $data['iat'];
-            $jwt->nbf = (int) $data['nbf'];
-            $jwt->exp = (int) $data['exp'];
-            $jwt->scope = ScopeBuilder::fromScopeString($data['scope']);
-            $jwt->src = JwtSource::fromString($data['src']);
+            $jwt->iss = self::claim($data, 'iss');
+            $jwt->sub = self::claim($data, 'sub');
+            $jwt->iat = (int) self::claim($data, 'iat');
+            $jwt->nbf = (int) self::claim($data, 'nbf');
+            $jwt->exp = (int) self::claim($data, 'exp');
+            $jwt->scope = ScopeBuilder::fromScopeString(self::claim($data, 'scope'));
+            $jwt->src = JwtSource::fromString(self::claim($data, 'src'));
+            $jwt->resources = isset($data['resources']) ? self::parseResources($data['resources']) : null;
         } catch (\Throwable $e) {
             throw new JwtDecodeException('Invalid JWT payload: unable to parse required fields' . $e->getMessage(), previous: $e);
         }
@@ -56,12 +63,16 @@ class CloudJwt
         return $jwt;
     }
 
+    /**
+     * @param array<string, list<int>>|null $resources
+     */
     public static function create(
         string $instanceUrl,
         int $orgId,
         ScopeBuilder $scopeBuilder,
         JwtSource $src,
-        ?int $now = null
+        ?int $now = null,
+        ?array $resources = null,
     ): self
     {
         $jwt = new self();
@@ -74,8 +85,51 @@ class CloudJwt
         $jwt->exp = $now + self::DEFAULT_EXPIRATION; // expires in 1 hour
         $jwt->scope = $scopeBuilder;
         $jwt->src = $src;
+        $jwt->resources = $resources;
 
         return $jwt;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private static function claim(array $data, string $name): string
+    {
+        $value = $data[$name] ?? null;
+
+        if (!is_string($value) && !is_int($value)) {
+            throw new \InvalidArgumentException($name . ' is missing or invalid');
+        }
+
+        return (string) $value;
+    }
+
+    /**
+     * @return array<string, list<int>>
+     */
+    private static function parseResources(mixed $resources): array
+    {
+        if (!is_array($resources)) {
+            throw new \InvalidArgumentException('resources must be an object');
+        }
+
+        $parsed = [];
+        foreach ($resources as $component => $ids) {
+            if (!is_string($component) || Component::tryFrom($component) === null) {
+                throw new \InvalidArgumentException('resources has an invalid component');
+            }
+            if (!is_array($ids) || !array_is_list($ids)) {
+                throw new \InvalidArgumentException('resources of ' . $component . ' must be a list');
+            }
+            foreach ($ids as $id) {
+                if (!is_int($id)) {
+                    throw new \InvalidArgumentException('resources of ' . $component . ' must be integers');
+                }
+            }
+            $parsed[$component] = $ids;
+        }
+
+        return $parsed;
     }
 
     /**
@@ -91,7 +145,20 @@ class CloudJwt
             'exp' => $this->exp,
             'scope' => $this->scope->getScopeString(),
             'src' => $this->src->getSource(),
+            ...($this->resources !== null ? ['resources' => $this->resources] : []),
         ];
+    }
+
+    /**
+     * @return list<int>|null
+     */
+    public function getResourceIdsFor(Component $component): ?array
+    {
+        if ($this->resources === null) {
+            return null;
+        }
+
+        return $this->resources[$component->value] ?? null;
     }
 
     /**

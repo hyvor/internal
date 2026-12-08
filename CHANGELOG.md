@@ -5,6 +5,7 @@
 - New Comms event: ToCore\Billing\CreateSubscription
 - New `JwtSource` type for OAuth clients: `oauth:<family_id>` (`JwtSource::forOAuth()`)
 - New Comms event: FromCore\Resource\GetResources (resources of an organization, optionally filtered by a user's access)
+- `CloudJwt` optional `resources` claim (per component, ex: `{"relay": [1, 2]}`) limits a token to those resources.
 
 ## 4.0.0 - 2026-02-01
 
