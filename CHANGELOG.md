@@ -4,6 +4,7 @@
   `ToCore\Organization\GetOrganizations` when `includeBillingInfo` is true
 - New Comms event: ToCore\Billing\CreateSubscription
 - New `JwtSource` type for OAuth clients: `oauth:<family_id>` (`JwtSource::forOAuth()`)
+- New Comms event: FromCore\Resource\GetResources (resources of an organization, optionally filtered by a user's access)
 
 ## 4.0.0 - 2026-02-01
 
