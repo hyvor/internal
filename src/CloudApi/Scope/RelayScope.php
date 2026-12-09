@@ -30,6 +30,31 @@ enum RelayScope: string implements ScopeInterface
 
     case ANALYTICS_READ = 'analytics.read';
 
+    public function isOrgLevel(): bool
+    {
+        return $this === self::ORG_PROJECTS_CREATE;
+    }
+
+    public function description(): string
+    {
+        return match ($this) {
+            self::ORG_PROJECTS_CREATE => 'Create projects',
+            self::PROJECT_READ => 'View projects and their settings',
+            self::PROJECT_WRITE => 'Update project settings',
+            self::SENDS_READ => 'View sends',
+            self::SENDS_SEND => 'Send emails',
+            self::DOMAINS_READ => 'View domains',
+            self::DOMAINS_WRITE => 'Manage domains',
+            self::WEBHOOKS_READ => 'View webhooks',
+            self::WEBHOOKS_WRITE => 'Manage webhooks',
+            self::API_KEYS_READ => 'View API keys',
+            self::API_KEYS_WRITE => 'Manage API keys',
+            self::SUPPRESSIONS_READ => 'View suppressions',
+            self::SUPPRESSIONS_WRITE => 'Manage suppressions',
+            self::ANALYTICS_READ => 'View analytics',
+        };
+    }
+
     /**
      * @return string[]
      */

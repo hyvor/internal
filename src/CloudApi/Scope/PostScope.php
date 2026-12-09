@@ -37,4 +37,37 @@ enum PostScope: string implements ScopeInterface
     case DATA_READ = 'data.read';
     case DATA_WRITE = 'data.write';
 
+    public function isOrgLevel(): bool
+    {
+        return match ($this) {
+            self::ORG_NEWSLETTERS_CREATE, self::ORG_NEWSLETTERS_READ => true,
+            default => false,
+        };
+    }
+
+    public function description(): string
+    {
+        return match ($this) {
+            self::ORG_NEWSLETTERS_CREATE => 'Create newsletters',
+            self::ORG_NEWSLETTERS_READ => 'View all newsletters of the organization',
+            self::NEWSLETTER_READ => 'View newsletter and its settings',
+            self::NEWSLETTER_WRITE => 'Update newsletter settings',
+            self::NEWSLETTER_DELETE => 'Delete newsletters',
+            self::ISSUES_READ => 'View issues',
+            self::ISSUES_WRITE => 'Manage issues',
+            self::SENDING_PROFILES_READ => 'View sending profiles',
+            self::SENDING_PROFILES_WRITE => 'Manage sending profiles',
+            self::SUBSCRIBERS_READ => 'View subscribers',
+            self::SUBSCRIBERS_WRITE => 'Manage subscribers',
+            self::USERS_READ => 'View newsletter users',
+            self::USERS_WRITE => 'Manage newsletter users',
+            self::TEMPLATES_READ => 'View templates',
+            self::TEMPLATES_WRITE => 'Manage templates',
+            self::API_KEYS_READ => 'View API keys',
+            self::API_KEYS_WRITE => 'Manage API keys',
+            self::MEDIA_WRITE => 'Manage media',
+            self::DATA_READ => 'View imports and exports',
+            self::DATA_WRITE => 'Import and export data',
+        };
+    }
 }
