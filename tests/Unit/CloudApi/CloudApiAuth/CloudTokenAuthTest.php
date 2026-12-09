@@ -246,7 +246,7 @@ class CloudTokenAuthTest extends TestCase
             'nbf' => (string) time(),
             'exp' => (string) (time() + 3600),
             'scope' => 'post:newsletter.read',
-            'src' => JwtSource::forOAuth('family-1')->getSource(),
+            'src' => JwtSource::forOAuth(1, 2, 'family-1')->getSource(),
             ...($resources !== null ? ['resources' => $resources] : []),
         ]);
     }

@@ -11,7 +11,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
  * for developer API usage, dev:<app_id>
  * for cloud API usage, cloud:<cloud_api_key_id>
  * for internal API usage, internal:<component_name>
- * for OAuth clients, oauth:<family_id>
+ * for OAuth clients, oauth:<organization_id>:<user_id>:<family_id>
  */
 #[Exclude]
 class JwtSource
@@ -37,9 +37,9 @@ class JwtSource
         return new self(JwtSourceType::INTERNAL, $component->value);
     }
 
-    public static function forOAuth(string $familyId): self
+    public static function forOAuth(int $organizationId, int $userId, string $familyId): self
     {
-        return new self(JwtSourceType::OAUTH, $familyId);
+        return new self(JwtSourceType::OAUTH, $organizationId . ':' . $userId . ':' . $familyId);
     }
 
     public static function fromString(string $src): self
@@ -56,7 +56,11 @@ class JwtSource
             }
             return self::forInternal($component);
         } elseif (str_starts_with($src, 'oauth:')) {
-            return self::forOAuth(substr($src, 6));
+            $parts = explode(':', substr($src, 6), 3);
+            if (count($parts) !== 3 || !ctype_digit($parts[0]) || !ctype_digit($parts[1]) || $parts[2] === '') {
+                throw new \InvalidArgumentException('Invalid OAuth JWT source: ' . $src);
+            }
+            return self::forOAuth((int) $parts[0], (int) $parts[1], $parts[2]);
         } else {
             throw new \InvalidArgumentException('Invalid JWT source: ' . $src);
         }

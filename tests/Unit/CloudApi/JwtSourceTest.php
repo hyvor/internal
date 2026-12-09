@@ -5,6 +5,7 @@ namespace Unit\CloudApi;
 use Hyvor\Internal\CloudApi\JwtSource\JwtSource;
 use Hyvor\Internal\Component\Component;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 
 #[CoversClass(JwtSource::class)]
 class JwtSourceTest extends \PHPUnit\Framework\TestCase
@@ -22,8 +23,8 @@ class JwtSourceTest extends \PHPUnit\Framework\TestCase
         $forInternal = JwtSource::forInternal(Component::CORE);
         $this->assertSame('internal:core', $forInternal->getSource());
 
-        $forOAuth = JwtSource::forOAuth('f3a9c1d2e4b5a6978877665544332211');
-        $this->assertSame('oauth:f3a9c1d2e4b5a6978877665544332211', $forOAuth->getSource());
+        $forOAuth = JwtSource::forOAuth(10, 20, 'f3a9c1d2e4b5a6978877665544332211');
+        $this->assertSame('oauth:10:20:f3a9c1d2e4b5a6978877665544332211', $forOAuth->getSource());
 
     }
 
@@ -38,8 +39,20 @@ class JwtSourceTest extends \PHPUnit\Framework\TestCase
         $fromInternal = JwtSource::fromString('internal:core');
         $this->assertSame('internal:core', $fromInternal->getSource());
 
-        $fromOAuth = JwtSource::fromString('oauth:f3a9c1d2e4b5a6978877665544332211');
-        $this->assertSame('oauth:f3a9c1d2e4b5a6978877665544332211', $fromOAuth->getSource());
+        $fromOAuth = JwtSource::fromString('oauth:10:20:f3a9c1d2e4b5a6978877665544332211');
+        $this->assertSame('oauth:10:20:f3a9c1d2e4b5a6978877665544332211', $fromOAuth->getSource());
+    }
+
+    #[TestWith(['oauth:f3a9c1d2e4b5a6978877665544332211'])]
+    #[TestWith(['oauth:10:f3a9c1d2e4b5a6978877665544332211'])]
+    #[TestWith(['oauth:10:20:'])]
+    #[TestWith(['oauth:abc:20:f3a9'])]
+    #[TestWith(['oauth:10:-1:f3a9'])]
+    public function test_invalid_oauth_source(string $src): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid OAuth JWT source: ' . $src);
+        JwtSource::fromString($src);
     }
 
 }

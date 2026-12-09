@@ -25,7 +25,7 @@ class CloudJwtResourcesTest extends TestCase
             'https://hyvor.com',
             1,
             new ScopeBuilder()->addScopes(Component::RELAY, [RelayScope::PROJECT_READ]),
-            JwtSource::forOAuth('family'),
+            JwtSource::forOAuth(1, 2, 'family'),
             1000,
             $resources,
         );
@@ -44,7 +44,7 @@ class CloudJwtResourcesTest extends TestCase
             'nbf' => '1000',
             'exp' => '4600',
             'scope' => 'relay:project.read',
-            'src' => 'oauth:family',
+            'src' => 'oauth:1:2:family',
             ...$extra,
         ];
     }
