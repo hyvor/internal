@@ -34,7 +34,7 @@ class OpenApiTagsRouteDescriber implements RouteDescriberInterface
             $operation->tags = [];
         }
 
-        $operation->tags[] = 'method:' .strtolower($reflectionMethod->getName());
+        $operation->tags[] = 'method:' . $reflectionMethod->getName();
         $operation->tags[] = 'group:' . $this->getGroupName($reflectionMethod);
 
         if (count($reflectionMethod->getAttributes(OrgEndpoint::class)) > 0) {
