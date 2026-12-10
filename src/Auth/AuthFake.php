@@ -141,8 +141,7 @@ final class AuthFake implements AuthInterface
         array $organizationIds,
         bool $includeBillingInfo = false,
         bool $includeCreatedUser = false,
-    ): array
-    {
+    ): array {
         $organizations = $this->doGetOrganizations($organizationIds);
 
         // recreate objects based on include settings
@@ -282,7 +281,7 @@ final class AuthFake implements AuthInterface
         }
 
         // @phpstan-ignore-next-line
-        return [ $this->generateUser([$key => $value]) ];
+        return [$this->generateUser([$key => $value])];
     }
 
     /**
@@ -395,9 +394,9 @@ final class AuthFake implements AuthInterface
      */
     public static function generateUser(array $fill = []): AuthUser
     {
-        $faker = Factory::create();
+        $faker = self::seededFaker($fill, ['id', 'username', 'email']);
 
-        return AuthUser::fromArray(array_merge([
+        $user = AuthUser::fromArray(array_merge([
             'id' => $faker->randomNumber(),
             'username' => $faker->name(),
             'name' => $faker->name(),
@@ -405,6 +404,30 @@ final class AuthFake implements AuthInterface
             'email_relay' => $faker->userName() . '@relay.hyvor.com',
             'picture_url' => 'https://picsum.photos/100/100',
         ], $fill));
+
+        $faker->seed(); // restore randomness
+
+        return $user;
+    }
+
+    /**
+     * Creates a Faker that is deterministic when $fill has one of the $keys,
+     * so the same user/organization always gets the same fake data.
+     * @param array<string, mixed> $fill
+     * @param string[] $keys
+     */
+    private static function seededFaker(array $fill, array $keys): \Faker\Generator
+    {
+        $faker = Factory::create();
+
+        foreach ($keys as $key) {
+            if (isset($fill[$key]) && (is_string($fill[$key]) || is_int($fill[$key]))) {
+                $faker->seed(crc32($key . ':' . $fill[$key]));
+                break;
+            }
+        }
+
+        return $faker;
     }
 
     /**
@@ -412,13 +435,12 @@ final class AuthFake implements AuthInterface
      */
     public static function generateOrganization(array $fill = []): Organization
     {
-        $faker = Factory::create();
+        $faker = self::seededFaker($fill, ['id']);
 
-        return Organization::fromArray(array_merge([
+        $organization = Organization::fromArray(array_merge([
             'id' => $faker->randomNumber(),
             'name' => $faker->name(),
             'members_count' => $faker->randomNumber(),
-            'created_user' => self::generateUser(),
             'billing_email' => $faker->email(),
             'billing_address' => [
                 'line1' => $faker->streetAddress(),
@@ -426,8 +448,12 @@ final class AuthFake implements AuthInterface
                 'state' => $faker->city(),
                 'postal_code' => $faker->postcode(),
                 'country' => $faker->countryCode(),
-            ]
+            ],
+            'created_user' => self::generateUser(['id' => $faker->randomNumber()]),
         ], $fill));
-    }
 
+        $faker->seed(); // restore randomness
+
+        return $organization;
+    }
 }
