@@ -234,6 +234,99 @@ class CloudTokenAuthTest extends TestCase
     }
 
 
+    /**
+     * @param array<string, list<int>>|null $resources
+     */
+    private function limitedToken(?array $resources): CloudJwt
+    {
+        return CloudJwt::fromArray([
+            'iss' => 'https://api.hyvor.com',
+            'sub' => '14',
+            'iat' => (string) time(),
+            'nbf' => (string) time(),
+            'exp' => (string) (time() + 3600),
+            'scope' => 'post:newsletter.read',
+            'src' => JwtSource::forOAuth(1, 2, 'family-1')->getSource(),
+            ...($resources !== null ? ['resources' => $resources] : []),
+        ]);
+    }
+
+    /**
+     * @param array<string, list<int>>|null $resources
+     */
+    private function invokeWithToken(?array $resources, ?object $resource, bool $orgEndpoint = false): ConsoleAuthResults
+    {
+        $cloudApiService = $this->createStub(CloudApiService::class);
+        $cloudApiService->method('decodeJwtToken')->willReturn($this->limitedToken($resources));
+
+        $request = $this->invokeListener(
+            controllerAttributes: [
+                new ScopeRequired(PostScope::NEWSLETTER_READ),
+                ...($orgEndpoint ? [new OrgEndpoint()] : []),
+            ],
+            listener: $this->createListener(
+                organizationId: 14,
+                cloudApiService: $cloudApiService,
+                resourceFromRequest: $resource,
+            ),
+            headers: [
+                'Authorization' => 'Bearer valid_token',
+            ],
+        );
+
+        $results = $request->attributes->get('console_auth_results');
+        $this->assertInstanceOf(ConsoleAuthResults::class, $results);
+        return $results;
+    }
+
+    public function test_token_limited_to_resources_can_access_allowed_resource(): void
+    {
+        $resource = new TestResource(2);
+
+        $results = $this->invokeWithToken(['post' => [1, 2]], $resource);
+
+        $this->assertSame($resource, $results->getResource());
+        $this->assertSame([1, 2], $results->getAllowedResourceIds());
+    }
+
+    public function test_token_limited_to_resources_cannot_access_other_resource(): void
+    {
+        $this->expectException(AccessDeniedHttpException::class);
+        $this->expectExceptionMessageIsOrContains('This token does not have access to this resource.');
+
+        $this->invokeWithToken(['post' => [1, 2]], new TestResource(3));
+    }
+
+    public function test_token_limited_to_resources_on_org_endpoint(): void
+    {
+        $results = $this->invokeWithToken(['post' => [1, 2]], null, orgEndpoint: true);
+
+        $this->assertNull($results->getResource());
+        $this->assertSame([1, 2], $results->getAllowedResourceIds());
+    }
+
+    public function test_token_limited_for_another_component_is_not_limited_here(): void
+    {
+        $results = $this->invokeWithToken(['talk' => [1]], new TestResource(3));
+
+        $this->assertNull($results->getAllowedResourceIds());
+    }
+
+    public function test_token_without_resources_is_not_limited(): void
+    {
+        $results = $this->invokeWithToken(null, new TestResource(3));
+
+        $this->assertNull($results->getAllowedResourceIds());
+    }
+
+    public function test_resource_without_get_id(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('Override getResourceId() in the listener.');
+
+        $this->invokeWithToken(['post' => [1]], new \stdClass());
+    }
+
     public function test_percent_encoded_base_path_does_not_bypass_authorization(): void
     {
         $this->expectException(AccessDeniedHttpException::class);

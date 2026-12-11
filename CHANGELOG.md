@@ -3,6 +3,10 @@
 - `Hyvor\Internal\Auth\Dto\Organization` gained `has_payment_method` (bool), populated by
   `ToCore\Organization\GetOrganizations` when `includeBillingInfo` is true
 - New Comms event: ToCore\Billing\CreateSubscription
+- New `JwtSource` type for OAuth clients: `oauth:<organization_id>:<user_id>:<family_id>` (`JwtSource::forOAuth()`)
+- New Comms event: FromCore\Resource\GetResources (resources of an organization, optionally filtered by a user's access)
+- `CloudJwt` optional `resources` claim (per component, ex: `{"relay": [1, 2]}`) limits a token to those resources.
+- `ScopeInterface` requires `isOrgLevel()` and `description()`
 
 ## 4.0.0 - 2026-02-01
 

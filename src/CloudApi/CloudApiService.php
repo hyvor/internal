@@ -37,10 +37,14 @@ class CloudApiService
         private CommsInterface $comms
     ) {}
 
+    /**
+     * @param array<string, list<int>>|null $resources 
+     */
     public function createJwtToken(
         int $orgId,
         ScopeBuilder $scopeBuilder,
-        JwtSource $jwtSource
+        JwtSource $jwtSource,
+        ?array $resources = null,
     ): CloudJwt
     {
         return CloudJwt::create(
@@ -49,6 +53,7 @@ class CloudApiService
             $scopeBuilder,
             $jwtSource,
             $this->now()->getTimestamp(),
+            $resources,
         );
     }
 
