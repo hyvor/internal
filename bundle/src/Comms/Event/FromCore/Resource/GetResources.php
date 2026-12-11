@@ -12,7 +12,10 @@ class GetResources extends AbstractEvent
 {
 
     public function __construct(
+        // resources of this organization are returned
         private int $organizationId,
+        // null: all resources of the organization, with scopes = null
+        // set: only the organization's resources this user can access, with the user's scopes
         private ?int $userId = null,
     ) {}
 
