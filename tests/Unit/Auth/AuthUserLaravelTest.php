@@ -82,7 +82,7 @@ class AuthUserLaravelTest extends LaravelTestCase
             'name' => 'John Doe',
             'username' => 'johndoe',
             'email' => 'john@hyvor.com',
-            'language' => 'de',
+            'language' => 'ja',
         ]);
 
         $this->assertNull($user->language);

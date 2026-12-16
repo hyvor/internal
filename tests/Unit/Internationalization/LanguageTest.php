@@ -19,18 +19,22 @@ class LanguageTest extends TestCase
         return [
             'canonical en' => ['en', Language::EN],
             'canonical fr' => ['fr', Language::FR],
+            'canonical de' => ['de', Language::DE],
+            'canonical es' => ['es', Language::ES],
 
             // region-qualified: what products that register en-US/fr-FR send,
             // and what navigator.language gives
             'en-US' => ['en-US', Language::EN],
             'fr-FR' => ['fr-FR', Language::FR],
             'fr-CA' => ['fr-CA', Language::FR],
+            'de-DE' => ['de-DE', Language::DE],
+            'es-MX' => ['es-MX', Language::ES],
             'en-GB' => ['en-GB', Language::EN],
 
             'uppercase' => ['FR', Language::FR],
 
-            'unsupported language' => ['de', null],
-            'unsupported region' => ['de-DE', null],
+            'unsupported language' => ['ja', null],
+            'unsupported region' => ['ja-JP', null],
             'empty' => ['', null],
             'garbage' => ['not a locale', null],
         ];

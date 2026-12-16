@@ -13,6 +13,8 @@ enum Language: string
 
     case EN = 'en';
     case FR = 'fr';
+    case DE = 'de';
+    case ES = 'es';
 
     /**
      * Resolves a locale code to the closest supported language, so clients can
