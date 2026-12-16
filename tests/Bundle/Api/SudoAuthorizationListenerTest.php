@@ -260,4 +260,104 @@ class SudoAuthorizationListenerTest extends SymfonyTestCase
         $this->expectExceptionMessage('auth_required');
         $listener($event);
     }
+
+    public function test_non_sudo_path_with_attribute_requires_auth(): void
+    {
+        AuthFake::enableForSymfony($this->container, null);
+        $sudoService = $this->createSudoServiceMock();
+        $sudoService->expects($this->never())->method('get');
+
+        $listener = $this->getListener($sudoService);
+        $event = $this->createEvent('/api/console/some-endpoint', [
+            new SudoPermissionRequired(TestSudoPermissionEnum::DELETE_EVERYTHING)
+        ]);
+
+        try {
+            $listener($event);
+            $this->fail('Expected DataCarryingHttpException to be thrown');
+        } catch (DataCarryingHttpException $e) {
+            $this->assertSame(403, $e->getStatusCode());
+            $this->assertSame('auth_required', $e->getMessage());
+        }
+    }
+
+    public function test_non_sudo_path_with_attribute_and_non_sudo_user(): void
+    {
+        AuthFake::enableForSymfony($this->container, [
+            'id' => 1,
+            'name' => 'Test User',
+            'email' => 'test@example.com'
+        ]);
+
+        $sudoService = $this->createSudoServiceMock();
+        $sudoService->expects($this->once())
+            ->method('get')
+            ->with(1)
+            ->willReturn(null);
+
+        $listener = $this->getListener($sudoService);
+        $event = $this->createEvent('/some/other/path', [
+            new SudoPermissionRequired(TestSudoPermissionEnum::DELETE_EVERYTHING)
+        ]);
+
+        $this->expectException(AccessDeniedHttpException::class);
+        $this->expectExceptionMessage('You do not have sudo access.');
+        $listener($event);
+    }
+
+    public function test_non_sudo_path_with_attribute_and_insufficient_permissions(): void
+    {
+        AuthFake::enableForSymfony($this->container, [
+            'id' => 1,
+            'name' => 'Test User',
+            'email' => 'test@example.com'
+        ]);
+
+        $sudoService = $this->createSudoServiceMock();
+        $sudoUser = (new SudoUser())
+            ->setUserId(1)
+            ->setRole('support');
+        $sudoService->expects($this->once())
+            ->method('get')
+            ->with(1)
+            ->willReturn($sudoUser);
+
+        $listener = $this->getListener($sudoService);
+        $event = $this->createEvent('/api/console/dangerous-endpoint', [
+            new SudoPermissionRequired(TestSudoPermissionEnum::DELETE_EVERYTHING)
+        ]);
+
+        $this->expectException(AccessDeniedHttpException::class);
+        $this->expectExceptionMessage('Your sudo role does not have permission to access this resource.');
+        $listener($event);
+    }
+
+    public function test_non_sudo_path_with_attribute_and_valid_sudo_user(): void
+    {
+        AuthFake::enableForSymfony($this->container, [
+            'id' => 1,
+            'name' => 'Test User',
+            'email' => 'test@example.com'
+        ]);
+
+        $sudoService = $this->createSudoServiceMock();
+        $sudoUser = (new SudoUser())
+            ->setUserId(1)
+            ->setRole('sudo');
+        $sudoService->expects($this->once())
+            ->method('get')
+            ->with(1)
+            ->willReturn($sudoUser);
+
+        $listener = $this->getListener($sudoService);
+        $event = $this->createEvent('/api/console/some-endpoint', [
+            new SudoPermissionRequired(TestSudoPermissionEnum::DELETE_EVERYTHING)
+        ]);
+        $listener($event);
+
+        $this->assertSame(
+            $sudoUser,
+            $event->getRequest()->attributes->get(SudoAuthorizationListener::RESOLVED_SUDO_USER_ATTRIBUTE_KEY)
+        );
+    }
 }

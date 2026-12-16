@@ -63,7 +63,11 @@ class SudoAuthorizationListener
 
     public function __invoke(ControllerEvent $event): void
     {
-        if (!$this->isSudoPath(rawurldecode($event->getRequest()->getPathInfo()))) {
+        /** @var ?SudoPermissionRequired $requiredPermission */
+        $requiredPermission = $event->getAttributes(SudoPermissionRequired::class)[0] ?? null;
+        $isSudoPath = $this->isSudoPath(rawurldecode($event->getRequest()->getPathInfo()));
+
+        if (!$isSudoPath && $requiredPermission === null) {
             return;
         }
 
@@ -100,9 +104,6 @@ class SudoAuthorizationListener
 
         $roleEnum = $roleEnumClass::from($role);
         $rolePermissions = $roleEnum->getPermissions();
-
-        /** @var ?SudoPermissionRequired $requiredPermission */
-        $requiredPermission = $event->getAttributes(SudoPermissionRequired::class)[0] ?? null;
 
         if ($requiredPermission === null) {
             throw new HttpException(500, 'This sudo route has not implemented required permissions');
