@@ -7,6 +7,8 @@
 - New Comms event: FromCore\Resource\GetResources (resources of an organization, optionally filtered by a user's access)
 - `CloudJwt` optional `resources` claim (per component, ex: `{"relay": [1, 2]}`) limits a token to those resources.
 - `ScopeInterface` requires `isOrgLevel()` and `description()`
+- `CloudJwt` optional `aud` claim (`CloudJwt::create(aud:)`, `CloudApiService::createJwtToken(aud:)`, `getAudience()`):
+  the resource server an OAuth token is for, ex: `https://mcp.hyvor.com/relay`. Product APIs do not check it.
 
 ## 4.0.0 - 2026-02-01
 
