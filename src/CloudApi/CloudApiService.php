@@ -45,6 +45,7 @@ class CloudApiService
         ScopeBuilder $scopeBuilder,
         JwtSource $jwtSource,
         ?array $resources = null,
+        ?string $aud = null,
     ): CloudJwt
     {
         return CloudJwt::create(
@@ -54,6 +55,7 @@ class CloudApiService
             $jwtSource,
             $this->now()->getTimestamp(),
             $resources,
+            $aud,
         );
     }
 

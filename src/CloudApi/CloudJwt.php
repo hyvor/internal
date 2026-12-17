@@ -40,6 +40,11 @@ class CloudJwt
     private ?array $resources = null;
 
     /**
+     * Audience: the resource server the token is for.
+     */
+    private ?string $aud = null;
+
+    /**
      * @param array<string, mixed> $data
      * @throws JwtDecodeException
      */
@@ -56,6 +61,7 @@ class CloudJwt
             $jwt->scope = ScopeBuilder::fromScopeString(self::claim($data, 'scope'));
             $jwt->src = JwtSource::fromString(self::claim($data, 'src'));
             $jwt->resources = isset($data['resources']) ? self::parseResources($data['resources']) : null;
+            $jwt->aud = isset($data['aud']) ? self::claim($data, 'aud') : null;
         } catch (\Throwable $e) {
             throw new JwtDecodeException('Invalid JWT payload: unable to parse required fields' . $e->getMessage(), previous: $e);
         }
@@ -73,6 +79,7 @@ class CloudJwt
         JwtSource $src,
         ?int $now = null,
         ?array $resources = null,
+        ?string $aud = null,
     ): self
     {
         $jwt = new self();
@@ -86,6 +93,7 @@ class CloudJwt
         $jwt->scope = $scopeBuilder;
         $jwt->src = $src;
         $jwt->resources = $resources;
+        $jwt->aud = $aud;
 
         return $jwt;
     }
@@ -140,6 +148,7 @@ class CloudJwt
         return [
             'iss' => $this->iss,
             'sub' => $this->sub,
+            ...($this->aud !== null ? ['aud' => $this->aud] : []),
             'iat' => $this->iat,
             'nbf' => $this->nbf,
             'exp' => $this->exp,
@@ -173,6 +182,11 @@ class CloudJwt
     public function encode(string $privateKey, string $keyId): string
     {
         return JWT::encode($this->toArray(), $privateKey, 'RS256', $keyId);
+    }
+
+    public function getAudience(): ?string
+    {
+        return $this->aud;
     }
 
     public function getExpiresAt(): int
