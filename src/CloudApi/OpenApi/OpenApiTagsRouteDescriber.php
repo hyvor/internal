@@ -10,6 +10,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Routing\Route;
 use Nelmio\ApiDocBundle\OpenApiPhp\Util;
 use Hyvor\Internal\CloudApi\ConsoleApiAuth\OrgEndpoint;
+use Hyvor\Internal\CloudApi\Idempotency\IdempotencySupported;
 
 #[AutoconfigureTag('nelmio_api_doc.route_describer')]
 class OpenApiTagsRouteDescriber implements RouteDescriberInterface
@@ -38,7 +39,11 @@ class OpenApiTagsRouteDescriber implements RouteDescriberInterface
         $operation->tags[] = 'group:' . $this->getGroupName($reflectionMethod);
 
         if (count($reflectionMethod->getAttributes(OrgEndpoint::class)) > 0) {
-            $operation->tags[] = 'org-endpoint';
+            $operation->tags[] = OrgEndpoint::ORG_ENDPOINT_TAG;
+        }
+
+        if (count($reflectionMethod->getAttributes(IdempotencySupported::class)) > 0) {
+            $operation->tags[] = IdempotencySupported::IDEMPOTENCY_SUPPORTED_TAG;
         }
     }
 
