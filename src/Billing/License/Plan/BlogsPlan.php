@@ -134,7 +134,7 @@ class BlogsPlan extends PlanAbstract
                 9,
                 new BlogsLicense(
                     users: 1,
-                    storage: 2 * self::GB,
+                    storage: 10 * self::GB,
                     aiCost: 0,
                     seoAnalysis: false,
                     linkAnalysis: false,
@@ -143,7 +143,6 @@ class BlogsPlan extends PlanAbstract
                     languages: 1,
                 ),
                 nameReadable: 'Personal',
-                annualOnly: true,
             );
 
             $this->plan(

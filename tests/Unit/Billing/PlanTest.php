@@ -35,6 +35,11 @@ class PlanTest extends TestCase
         $this->assertEquals(3, $pro->license->users);
         $this->assertEquals(3, $pro->license->languages);
 
+        $personal = $plan->getPlan('personal');
+        $this->assertEquals(9, $personal->monthlyPrice);
+        $this->assertFalse($personal->annualOnly);
+        $this->assertEquals(10 * BlogsPlan::GB, $personal->license->storage);
+
         // older versions are still accessible
         $this->assertEquals(12, $plan->getPlan('starter', 2)->monthlyPrice);
 
