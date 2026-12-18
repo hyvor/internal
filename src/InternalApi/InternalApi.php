@@ -10,6 +10,8 @@ use Hyvor\Internal\InternalConfig;
 use Hyvor\Internal\Util\Crypt\Encryption;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\HttpClient\RetryableHttpClient;
+use Symfony\Component\HttpClient\Retry\GenericRetryStrategy;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
@@ -22,12 +24,33 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 class InternalApi
 {
 
+    /**
+     * Max retries for temporary failures (network errors, 502, 503).
+     * Other 5xx errors are not retried since calls are POST requests
+     * and may have been processed by the server.
+     */
+    private const MAX_RETRIES = 3;
+
+    private HttpClientInterface $client;
+
     public function __construct(
         private InternalConfig $config,
         private Encryption $encryption,
-        private HttpClientInterface $client,
+        HttpClientInterface $client,
         private InstanceUrlResolver $instanceUrlResolver
     ) {
+        $this->client = new RetryableHttpClient(
+            $client,
+            new GenericRetryStrategy(
+                // 0 = transport error (connection refused, reset, timeout, DNS, etc.)
+                statusCodes: [0, 502, 503],
+                delayMs: 200,
+                multiplier: 2.0,
+                maxDelayMs: 2000,
+                jitter: 0.2,
+            ),
+            maxRetries: self::MAX_RETRIES,
+        );
     }
 
     /**

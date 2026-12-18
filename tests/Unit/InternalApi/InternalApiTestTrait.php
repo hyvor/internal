@@ -79,8 +79,11 @@ trait InternalApiTestTrait
 
     public function testThrowsAnErrorOnConnectionException(): void
     {
-        $response = new MockResponse(info: ['error' => 'host does not exist']);
-        $this->setResponseFactory($response);
+        // 1 initial attempt + 3 retries
+        $this->setHttpClientResponse(array_map(
+            fn() => new MockResponse(info: ['error' => 'host does not exist']),
+            range(1, 4)
+        ));
 
         $this->expectException(InternalApiCallFailedException::class);
         $this->expectExceptionMessage(
@@ -93,6 +96,30 @@ trait InternalApiTestTrait
             'delete-user',
             ['user_id' => 123]
         );
+    }
+
+    public function testRetriesOnTemporaryConnectionError(): void
+    {
+        $this->setHttpClientResponse([
+            new MockResponse(info: ['error' => 'connection reset']),
+            new MockResponse('', ['http_code' => 503]),
+            new JsonMockResponse(['success' => true]),
+        ]);
+
+        $result = $this->getInternalApi()->call(Component::TALK, 'delete-user', ['user_id' => 123]);
+
+        $this->assertSame(['success' => true], $result);
+    }
+
+    public function testDoesNotRetryOnServerError(): void
+    {
+        $this->setHttpClientResponse([
+            new MockResponse('error', ['http_code' => 500]),
+            new JsonMockResponse(['success' => true]),
+        ]);
+
+        $this->expectException(InternalApiCallFailedException::class);
+        $this->getInternalApi()->call(Component::TALK, 'delete-user', ['user_id' => 123]);
     }
 
     public function testThrowsAnErrorOnDecodingException(): void
