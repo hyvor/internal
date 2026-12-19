@@ -9,9 +9,9 @@ use Prometheus\RenderTextFormat;
 class MetricMiddleware
 {
 
-    public function __construct(private MetricService $metricService)
-    {
-    }
+    public const string UNMATCHED_ENDPOINT = '<unmatched>';
+
+    public function __construct(private MetricService $metricService) {}
 
     public function handle(Request $request, \Closure $next): mixed
     {
@@ -65,7 +65,7 @@ class MetricMiddleware
          * This returns placeholder /api/sudo/user/{id} for /api/sudo/user/123
          */
         $route = $request->route();
-        return $route instanceof Route ? '/' . $route->uri() : $request->path();
+        return $route instanceof Route ? '/' . $route->uri() : self::UNMATCHED_ENDPOINT;
     }
 
     private function getMetricsResponse(): mixed
@@ -74,5 +74,4 @@ class MetricMiddleware
         return response($renderer->render($this->metricService->getSamples()))
             ->header('Content-Type', RenderTextFormat::MIME_TYPE);
     }
-
 }
