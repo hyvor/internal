@@ -5,8 +5,6 @@ namespace Hyvor\Internal\Bundle\Comms\Event\ToCore\User;
 use Hyvor\Internal\Bundle\Comms\Event\AbstractEvent;
 use Hyvor\Internal\Component\Component;
 
-// fixme: add array_unique as well here
-
 /**
  * @extends AbstractEvent<GetUsersResponse>
  */
@@ -26,7 +24,7 @@ class GetUsers extends AbstractEvent
      */
     public static function byIds(array $ids): self
     {
-        return new self(GetUsersBy::ID, array_values($ids));
+        return new self(GetUsersBy::ID, array_values(array_unique($ids)));
     }
 
     /**
@@ -34,7 +32,7 @@ class GetUsers extends AbstractEvent
      */
     public static function byEmails(array $emails): self
     {
-        return new self(GetUsersBy::EMAIL, array_values($emails));
+        return new self(GetUsersBy::EMAIL, array_values(array_unique($emails)));
     }
 
     /**
@@ -42,7 +40,7 @@ class GetUsers extends AbstractEvent
      */
     public static function byUsernames(array $usernames): self
     {
-        return new self(GetUsersBy::USERNAME, array_values($usernames));
+        return new self(GetUsersBy::USERNAME, array_values(array_unique($usernames)));
     }
 
     public function getBy(): GetUsersBy
