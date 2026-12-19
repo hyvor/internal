@@ -12,7 +12,6 @@ use Hyvor\Internal\Bundle\Comms\Event\ToCore\License\GetLicensesResponse;
 use Hyvor\Internal\Bundle\Comms\MockComms;
 use Hyvor\Internal\Billing\SubscriptionIntent;
 use Hyvor\Internal\Component\Component;
-use Hyvor\Internal\InternalApi\InternalApi;
 use Hyvor\Internal\InternalConfig;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -21,8 +20,6 @@ trait BillingTestTrait
 {
 
     abstract protected function getBilling(): Billing;
-
-    abstract protected function getInternalApi(): InternalApi;
 
     public function testSubscriptionIntent(): void
     {
