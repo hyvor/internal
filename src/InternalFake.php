@@ -15,6 +15,13 @@ use Hyvor\Internal\Component\Component;
 class InternalFake
 {
 
+    public const ALLOWED_SYMFONY_ENVS = ['dev', 'test'];
+
+    public static function isAllowedInEnv(string $env): bool
+    {
+        return in_array($env, self::ALLOWED_SYMFONY_ENVS, true);
+    }
+
     /**
      * It returns a default user with id 1.
      */
@@ -82,5 +89,4 @@ class InternalFake
         $class = class_exists('App\InternalFake') ? 'App\InternalFake' : InternalFake::class;
         return new $class;
     }
-
 }
