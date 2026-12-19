@@ -8,12 +8,13 @@ use Hyvor\Internal\Auth\Dto\Me;
 use Hyvor\Internal\Auth\Dto\Organization;
 use Hyvor\Internal\Bundle\Comms\Event\ToCore\User\GetMe;
 use Hyvor\Internal\Bundle\Comms\Event\ToCore\User\GetMeResponse;
+use Hyvor\Internal\Bundle\Comms\Event\ToCore\User\GetUsers;
+use Hyvor\Internal\Bundle\Comms\Event\ToCore\User\GetUsersBy;
+use Hyvor\Internal\Bundle\Comms\Event\ToCore\User\GetUsersResponse;
 use Hyvor\Internal\Bundle\Comms\Event\ToCore\Organization\GetOrganizations;
 use Hyvor\Internal\Bundle\Comms\Event\ToCore\Organization\GetOrganizationsResponse;
 use Hyvor\Internal\Bundle\Comms\MockComms;
 use Hyvor\Internal\Component\Component;
-use Hyvor\Internal\InternalApi\InternalApi;
-use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 trait AuthTestTrait
@@ -26,21 +27,9 @@ trait AuthTestTrait
         return $auth;
     }
 
-    private function getInternalApi(): InternalApi
-    {
-        /** @var InternalApi $internalApi */
-        $internalApi = $this->getContainer()->get(InternalApi::class);
-        return $internalApi;
-    }
-
-    private function setResponseFactory(JsonMockResponse $response): void
-    {
-        $this->setHttpClientResponse($response);
-    }
-
     private function requestWithCookie(string $cookie): Request
     {
-        $request = Request::create('https://hyvor.internal/api/internal/auth/check');
+        $request = Request::create('https://example.com');
         $request->cookies->set(Auth::HYVOR_SESSION_COOKIE_NAME, $cookie);
         return $request;
     }
@@ -124,23 +113,39 @@ trait AuthTestTrait
     }
 
 
+    /**
+     * @param array<int|string, AuthUser> $users
+     */
+    private function mockGetUsers(array $users): MockComms
+    {
+        /** @var MockComms $mockComms */
+        $mockComms = $this->getContainer()->get(MockComms::class);
+        $mockComms->addResponse(GetUsers::class, new GetUsersResponse($users));
+        $this->setComms($mockComms);
+        return $mockComms;
+    }
+
+    /**
+     * @param array<int|string> $values
+     */
+    private function assertGetUsersSent(MockComms $mockComms, GetUsersBy $by, array $values): void
+    {
+        $mockComms->assertSent(
+            GetUsers::class,
+            Component::CORE,
+            eventValidator: function (GetUsers $event) use ($by, $values) {
+                $this->assertSame($by, $event->getBy());
+                $this->assertSame($values, $event->getValues());
+            }
+        );
+    }
+
     public function testFromIds(): void
     {
-        $response = new JsonMockResponse([
-            1 => [
-                'id' => 1,
-                'name' => 'test',
-                'username' => 'test',
-                'email' => 'test@hyvor.com'
-            ],
-            2 => [
-                'id' => 2,
-                'name' => 'test2',
-                'username' => 'test2',
-                'email' => 'test2@hyvor.com'
-            ]
+        $mockComms = $this->mockGetUsers([
+            1 => new AuthUser(1, 'test', 'test', 'test@hyvor.com'),
+            2 => new AuthUser(2, 'test2', 'test2', 'test2@hyvor.com'),
         ]);
-        $this->setResponseFactory($response);
 
         $users = $this->getAuth()->fromIds([1, 2]);
         $this->assertCount(2, $users);
@@ -157,27 +162,14 @@ trait AuthTestTrait
         $this->assertEquals('test2', $users[2]->username);
         $this->assertEquals('test2@hyvor.com', $users[2]->email);
 
-        $this->assertSame(
-            'https://hyvor.internal/api/internal/auth/users/from/ids',
-            $response->getRequestUrl()
-        );
-
-        $data = $this->getInternalApi()->dataFromMockResponse($response);
-        $this->assertEquals([1, 2], $data['ids']);
+        $this->assertGetUsersSent($mockComms, GetUsersBy::ID, [1, 2]);
     }
 
     public function testFromId(): void
     {
-        $response = new JsonMockResponse([
-            1 => [
-                'id' => 1,
-                'name' => 'test',
-                'username' => 'test',
-                'email' => 'test@hyvor.com',
-                'picture_url' => 'https://hyvor.com/avatar.png'
-            ]
+        $mockComms = $this->mockGetUsers([
+            1 => new AuthUser(1, 'test', 'test', 'test@hyvor.com', 'https://hyvor.com/avatar.png'),
         ]);
-        $this->setResponseFactory($response);
 
         $user = $this->getAuth()->fromId(1);
 
@@ -188,39 +180,22 @@ trait AuthTestTrait
         $this->assertEquals('test@hyvor.com', $user->email);
         $this->assertEquals('https://hyvor.com/avatar.png', $user->picture_url);
 
-        $this->assertSame(
-            'https://hyvor.internal/api/internal/auth/users/from/ids',
-            $response->getRequestUrl()
-        );
-        $data = $this->getInternalApi()->dataFromMockResponse($response);
-        $this->assertEquals([1], $data['ids']);
+        $this->assertGetUsersSent($mockComms, GetUsersBy::ID, [1]);
     }
 
     public function testFromIdNotFound(): void
     {
-        $response = new JsonMockResponse([]);
-        $this->setResponseFactory($response);
+        $this->mockGetUsers([]);
         $user = $this->getAuth()->fromId(1);
         $this->assertNull($user);
     }
 
     public function testFromUsernames(): void
     {
-        $response = new JsonMockResponse([
-            'test' => [
-                'id' => 1,
-                'name' => 'test',
-                'username' => 'test',
-                'email' => 'test@hyvor.com',
-            ],
-            'test2' => [
-                'id' => 2,
-                'name' => 'test2',
-                'username' => 'test2',
-                'email' => 'test2@hyvor.com',
-            ]
+        $mockComms = $this->mockGetUsers([
+            'test' => new AuthUser(1, 'test', 'test', 'test@hyvor.com'),
+            'test2' => new AuthUser(2, 'test2', 'test2', 'test2@hyvor.com'),
         ]);
-        $this->setResponseFactory($response);
 
         $users = $this->getAuth()->fromUsernames(['test', 'test2']);
         $this->assertCount(2, $users);
@@ -237,25 +212,14 @@ trait AuthTestTrait
         $this->assertEquals('test2', $users['test2']->username);
         $this->assertEquals('test2@hyvor.com', $users['test2']->email);
 
-        $this->assertSame(
-            'https://hyvor.internal/api/internal/auth/users/from/usernames',
-            $response->getRequestUrl()
-        );
-        $data = $this->getInternalApi()->dataFromMockResponse($response);
-        $this->assertEquals(['test', 'test2'], $data['usernames']);
+        $this->assertGetUsersSent($mockComms, GetUsersBy::USERNAME, ['test', 'test2']);
     }
 
     public function testFromUsername(): void
     {
-        $response = new JsonMockResponse([
-            'test' => [
-                'id' => 1,
-                'name' => 'test',
-                'username' => 'test',
-                'email' => 'test@hyvor.com',
-            ]
+        $mockComms = $this->mockGetUsers([
+            'test' => new AuthUser(1, 'test', 'test', 'test@hyvor.com'),
         ]);
-        $this->setResponseFactory($response);
 
         $user = $this->getAuth()->fromUsername('test');
 
@@ -265,39 +229,27 @@ trait AuthTestTrait
         $this->assertEquals('test', $user->username);
         $this->assertEquals('test@hyvor.com', $user->email);
 
-        $this->assertSame(
-            'https://hyvor.internal/api/internal/auth/users/from/usernames',
-            $response->getRequestUrl()
-        );
-        $data = $this->getInternalApi()->dataFromMockResponse($response);
-        $this->assertEquals(['test'], $data['usernames']);
+        $this->assertGetUsersSent($mockComms, GetUsersBy::USERNAME, ['test']);
     }
 
     public function testFromUsernameNotFound(): void
     {
-        $response = new JsonMockResponse([]);
-        $this->setResponseFactory($response);
+        $this->mockGetUsers([]);
         $user = $this->getAuth()->fromUsername('test');
         $this->assertNull($user);
     }
 
+    public function testFromUsernamesEmpty(): void
+    {
+        $this->assertSame([], $this->getAuth()->fromUsernames([]));
+    }
+
     public function testFromEmails(): void
     {
-        $response = new JsonMockResponse([
-            'test@hyvor.com' => [
-                'id' => 1,
-                'name' => 'test',
-                'username' => 'test',
-                'email' => 'test@hyvor.com',
-            ],
-            'test2@hyvor.com' => [
-                'id' => 2,
-                'name' => 'test2',
-                'username' => 'test2',
-                'email' => 'test2@hyvor.com',
-            ]
+        $mockComms = $this->mockGetUsers([
+            'test@hyvor.com' => new AuthUser(1, 'test', 'test', 'test@hyvor.com'),
+            'test2@hyvor.com' => new AuthUser(2, 'test2', 'test2', 'test2@hyvor.com'),
         ]);
-        $this->setResponseFactory($response);
 
         $users = $this->getAuth()->fromEmails(['test@hyvor.com', 'test2@hyvor.com']);
         $this->assertCount(2, $users);
@@ -322,25 +274,14 @@ trait AuthTestTrait
         $this->assertEquals('test2', $user2->username);
         $this->assertEquals('test2@hyvor.com', $user2->email);
 
-        $this->assertSame(
-            'https://hyvor.internal/api/internal/auth/users/from/emails',
-            $response->getRequestUrl()
-        );
-        $data = $this->getInternalApi()->dataFromMockResponse($response);
-        $this->assertSame(['test@hyvor.com', 'test2@hyvor.com'], $data['emails']);
+        $this->assertGetUsersSent($mockComms, GetUsersBy::EMAIL, ['test@hyvor.com', 'test2@hyvor.com']);
     }
 
     public function testFromEmail(): void
     {
-        $response = new JsonMockResponse([
-            'test@hyvor.com' => [
-                'id' => 1,
-                'name' => 'test',
-                'username' => 'test',
-                'email' => 'test@hyvor.com',
-            ],
+        $mockComms = $this->mockGetUsers([
+            'test@hyvor.com' => new AuthUser(1, 'test', 'test', 'test@hyvor.com'),
         ]);
-        $this->setResponseFactory($response);
 
         $user = $this->getAuth()->fromEmail('test@hyvor.com');
         $this->assertCount(1, $user);
@@ -352,20 +293,19 @@ trait AuthTestTrait
         $this->assertEquals('test', $user->username);
         $this->assertEquals('test@hyvor.com', $user->email);
 
-        $this->assertSame(
-            'https://hyvor.internal/api/internal/auth/users/from/emails',
-            $response->getRequestUrl()
-        );
-        $data = $this->getInternalApi()->dataFromMockResponse($response);
-        $this->assertSame(['test@hyvor.com'], $data['emails']);
+        $this->assertGetUsersSent($mockComms, GetUsersBy::EMAIL, ['test@hyvor.com']);
     }
 
     public function testFromEmailNotFound(): void
     {
-        $response = new JsonMockResponse([]);
-        $this->setResponseFactory($response);
+        $this->mockGetUsers([]);
         $user = $this->getAuth()->fromEmail('test@hyvor.com');
         $this->assertCount(0, $user);
+    }
+
+    public function testFromEmailsEmpty(): void
+    {
+        $this->assertSame([], $this->getAuth()->fromEmails([]));
     }
 
     public function testOrganizations(): void

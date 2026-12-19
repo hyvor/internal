@@ -7,10 +7,9 @@ use Hyvor\Internal\Auth\Dto\Organization;
 use Hyvor\Internal\Bundle\Comms\CommsInterface;
 use Hyvor\Internal\Bundle\Comms\Event\ToCore\Organization\GetOrganizations;
 use Hyvor\Internal\Bundle\Comms\Event\ToCore\User\GetMe;
+use Hyvor\Internal\Bundle\Comms\Event\ToCore\User\GetUsers;
 use Hyvor\Internal\Bundle\Comms\Exception\CommsApiFailedException;
-use Hyvor\Internal\Component\Component;
 use Hyvor\Internal\Component\InstanceUrlResolver;
-use Hyvor\Internal\InternalApi\InternalApi;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -22,7 +21,6 @@ class Auth implements AuthInterface
     public const string HYVOR_SESSION_COOKIE_NAME = 'authsess';
 
     public function __construct(
-        private InternalApi $internalApi,
         private InstanceUrlResolver $instanceUrlResolver,
         private CommsInterface $comms,
     ) {
@@ -92,43 +90,21 @@ class Auth implements AuthInterface
     }
 
     /**
-     * @template T of int|string
-     * @param 'ids'|'emails'|'usernames' $field
-     * @param iterable<T> $values
-     * @return array<T, AuthUser> keyed by the field
-     */
-    protected function getUsersByField(string $field, iterable $values): array
-    {
-        $values = (array) $values;
-
-        if (count($values) === 0) {
-            return [];
-        }
-
-        $response = $this->internalApi->call(
-            Component::CORE,
-            '/auth/users/from/' . $field,
-            [
-                $field => $values
-            ]
-        );
-
-        $return = [];
-
-        foreach ($response as $index => $user) {
-            $return[$index] = AuthUser::fromArray($user);
-        }
-
-        return $return;
-    }
-
-    /**
      * @param iterable<int> $ids
      * @return array<int, AuthUser>
+     * @throws CommsApiFailedException
      */
     public function fromIds(iterable $ids)
     {
-        return $this->getUsersByField('ids', $ids);
+        $ids = (array) $ids;
+
+        if (count($ids) === 0) {
+            return [];
+        }
+
+        /** @var array<int, AuthUser> $users */
+        $users = $this->comms->send(GetUsers::byIds($ids))->getUsers();
+        return $users;
     }
 
     public function fromId(int $id): ?AuthUser
@@ -142,11 +118,17 @@ class Auth implements AuthInterface
      */
     public function fromEmails(iterable $emails): array
     {
-        // this is email => AuthUser
-        $response = $this->getUsersByField('emails', $emails);
+        $emails = (array) $emails;
+
+        if (count($emails) === 0) {
+            return [];
+        }
+
+        /** @var array<string, AuthUser> $users email => AuthUser */
+        $users = $this->comms->send(GetUsers::byEmails($emails))->getUsers();
 
         // convert it to email => AuthUser[]
-        return array_map(fn($user) => [$user], $response);
+        return array_map(fn($user) => [$user], $users);
     }
 
     public function fromEmail(string $email): array
@@ -160,7 +142,15 @@ class Auth implements AuthInterface
      */
     public function fromUsernames(iterable $usernames): array
     {
-        return $this->getUsersByField('usernames', $usernames);
+        $usernames = (array) $usernames;
+
+        if (count($usernames) === 0) {
+            return [];
+        }
+
+        /** @var array<string, AuthUser> $users */
+        $users = $this->comms->send(GetUsers::byUsernames($usernames))->getUsers();
+        return $users;
     }
 
     public function fromUsername(string $username): ?AuthUser

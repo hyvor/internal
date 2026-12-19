@@ -6,7 +6,6 @@ use Hyvor\Internal\Billing\Billing;
 use Hyvor\Internal\Billing\SubscriptionIntent;
 use Hyvor\Internal\Bundle\Comms\CommsInterface;
 use Hyvor\Internal\Bundle\Comms\MockComms;
-use Hyvor\Internal\InternalApi\InternalApi;
 use Hyvor\Internal\Tests\LaravelTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -25,10 +24,5 @@ class BillingLaravelTest extends LaravelTestCase
     protected function getBilling(): Billing
     {
         return app(Billing::class);
-    }
-
-    protected function getInternalApi(): InternalApi
-    {
-        return app(InternalApi::class);
     }
 }

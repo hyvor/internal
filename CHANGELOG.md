@@ -10,22 +10,30 @@
 - `CloudJwt` optional `aud` claim (`CloudJwt::create(aud:)`, `CloudApiService::createJwtToken(aud:)`, `getAudience()`):
   the resource server an OAuth token is for, ex: `https://mcp.hyvor.com/relay`. Product APIs do not check it.
 
+## 5.0.0 - Upcoming
+
+- New Comms event: ToCore\User\GetUsers (`GetUsers::byIds()`, `::byEmails()`, `::byUsernames()`).
+  `Auth::fromIds()`, `fromEmails()`, `fromUsernames()` (and singular variants) now use it.
+  Requires core with the `GetUsersListener`.
+- InternalApi removed (`InternalApi`, `InternalApiMethod`, `InternalApiMiddleware`, `InternalApiFromMiddleware`,
+  `CallsInternalApi`, `CallsInternalApiSymfony`, `InternalApiTesting`, and the exceptions). Use Comms instead.
+
 ## 4.0.0 - 2026-02-01
 
 - Organization support
 - Hyvor\Internal\Laravel\LogFake removed
 - TestEventDispatcher moved
-  - ::enable() is removed, and no longer needed. Test env automatically sets event_dispatcher to TestEventDispatcher
+    - ::enable() is removed, and no longer needed. Test env automatically sets event_dispatcher to TestEventDispatcher
 - BillingInterface license() and licenses() method signatures changed
 - BillingFake $license argument removed. license() calls licenses() now. Setting licenses for all called organizations is required now
 - Comms API
-  - a shared COMMS_KEY env variable is required for component-to-componet communication
+    - a shared COMMS_KEY env variable is required for component-to-componet communication
 - ResourceInterface and resource registering in the core is removed
 - New Comms events
-  - ToCore\License\GetLicense
-  - ToCore\OrgMigration\InitOrg
-  - ToCore\OrgMigration\EnsureMembers
-  - ToCore\User\GetMe
+    - ToCore\License\GetLicense
+    - ToCore\OrgMigration\InitOrg
+    - ToCore\OrgMigration\EnsureMembers
+    - ToCore\User\GetMe
 - AuthInterface now has me() method instead of check()
 - AuthMethod removed. Deployment added.
 - CommsInterface instead of using Comms directly
@@ -63,9 +71,9 @@
 ## 3.1.1 - 2025-08-05
 
 - Adds Sudo support
-   - SudoUser entity added
-   - SudoUserService added for applications to use sudo
-   - `sudo:list`, `sudo:add`, `sudo:remove` commands added (Symfony only)
+    - SudoUser entity added
+    - SudoUserService added for applications to use sudo
+    - `sudo:list`, `sudo:add`, `sudo:remove` commands added (Symfony only)
 
 ## 3.1.0 - 2025-08-05
 
