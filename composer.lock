@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "83d76f0c9b935cd11f4174f021abb88f",
+    "content-hash": "676e7da05596d030975fba3b17dd5936",
     "packages": [
         {
             "name": "brick/math",
@@ -10757,45 +10757,6 @@
                 "source": "https://github.com/hyvor/sdk-php-core/tree/0.2.2"
             },
             "time": "2026-12-17T19:48:02+00:00"
-        },
-        {
-            "name": "hyvor/sdk-post",
-            "version": "0.2.2",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/hyvor/sdk-php-post.git",
-                "reference": "6f0fb84b775d5ec239ce904122a2db9ad976f57f"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/hyvor/sdk-php-post/zipball/6f0fb84b775d5ec239ce904122a2db9ad976f57f",
-                "reference": "6f0fb84b775d5ec239ce904122a2db9ad976f57f",
-                "shasum": ""
-            },
-            "require": {
-                "hyvor/sdk-core": "^0.2",
-                "php": ">=8.4"
-            },
-            "require-dev": {
-                "nyholm/psr7": "^1.8",
-                "phpstan/phpstan": "^2.2",
-                "phpunit/phpunit": "^10.5"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Hyvor\\Sdk\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "description": "Official PHP SDK for Hyvor Post",
-            "support": {
-                "source": "https://github.com/hyvor/sdk-php-post/tree/0.2.2"
-            },
-            "time": "2026-12-14T14:55:04+00:00"
         },
         {
             "name": "laravel/pail",
