@@ -70,6 +70,37 @@ class MetricMiddlewareTest extends LaravelTestCase
         $this->assertCount(9, $durationSamples);
     }
 
+    public function test_unmatched_routes_use_fixed_label(): void
+    {
+        /** @var MetricService $service */
+        $service = app()->make(MetricService::class);
+        $middleware = new MetricMiddleware($service);
+
+        foreach (['/random-1', '/random-2', '/a/b/c?x=1'] as $path) {
+            $request = new Request(server: ['REQUEST_URI' => $path]);
+            $request->setRouteResolver(fn() => null);
+            $middleware->handle($request, function () {
+                return response('Not Found', 404);
+            });
+        }
+
+        $total = $this->findMetric($service->registry->getMetricFamilySamples(), 'app_api_http_requests_total');
+        $endpoints = array_map(fn($sample) => $sample->getLabelValues()[1], $total->getSamples());
+
+        // no raw paths leak into the endpoint label
+        foreach (['/random-1', '/random-2', 'random-1', 'random-2', 'a/b/c'] as $path) {
+            $this->assertNotContains($path, $endpoints);
+        }
+
+        $unmatched = array_values(array_filter(
+            $total->getSamples(),
+            fn($sample) => $sample->getLabelValues()[1] === MetricMiddleware::UNMATCHED_ENDPOINT
+        ));
+        $this->assertCount(1, $unmatched);
+        $this->assertSame('3', $unmatched[0]->getValue());
+        $this->assertSame(['GET', MetricMiddleware::UNMATCHED_ENDPOINT, '404'], $unmatched[0]->getLabelValues());
+    }
+
     public function test_metrics_endpoint_on_local(): void
     {
         config(['app.env' => 'local']);
