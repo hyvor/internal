@@ -84,7 +84,7 @@ class ApiExceptionListener
                         'exception' => $exception,
                         'request' => [
                             'method' => $event->getRequest()->getMethod(),
-                            'path' => $event->getRequest()->getPathInfo(),
+                            'path' => rawurldecode($event->getRequest()->getPathInfo()),
                             'query' => $event->getRequest()->query->all(),
                             'body' => $event->getRequest()->request->all(),
                             'headers' => $this->stripSensitiveHeaders($event->getRequest()->headers->all()),
