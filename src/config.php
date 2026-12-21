@@ -4,7 +4,7 @@ return [
 
     /**
      * Which component is this?
-     * See `src/InternalApi/ComponentType.php` for available components
+     * See `src/Component/Component.php` for available components
      *
      * core - hyvor.com
      * talk - talk.hyvor.com
@@ -16,6 +16,11 @@ return [
      * @see InternalConfig::$commsKey
      */
     'comms_key' => env('COMMS_KEY', ''),
+
+    /**
+     * @see InternalConfig::$commsKeyPrevious
+     */
+    'comms_key_previous' => env('COMMS_KEY_PREVIOUS', ''),
 
     /**
      * @see InternalConfig::$deployment

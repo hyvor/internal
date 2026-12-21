@@ -55,6 +55,13 @@ class InternalConfig
          * @var ?class-string<\BackedEnum & SudoRoleInterface>
          */
         private ?string $sudoRoleEnum,
+
+        /**
+         * COMMS_KEY_PREVIOUS env variable: comma-separated, base64-encoded previous COMMS_KEYs
+         * They are only used to VERIFY signatures (never to sign), so that COMMS_KEY can be rotated
+         * without downtime. See COMMS.md for the rotation steps.
+         */
+        private string $commsKeyPrevious = '',
     ) {
     }
 
@@ -68,9 +75,50 @@ class InternalConfig
         return base64_decode($this->appSecret);
     }
 
+    /**
+     * The key used to sign Comms requests and responses
+     */
     public function getCommsKey(): string
     {
         return base64_decode($this->commsKey);
+    }
+
+    /**
+     * Decoded COMMS_KEY_PREVIOUS keys
+     * @return list<string>
+     */
+    public function getCommsKeyPrevious(): array
+    {
+        $keys = [];
+
+        foreach (explode(',', $this->commsKeyPrevious) as $key) {
+            $key = trim($key);
+
+            if ($key === '') {
+                continue;
+            }
+
+            $decoded = base64_decode($key, true);
+
+            if ($decoded === false || $decoded === '') {
+                throw new \InvalidArgumentException('COMMS_KEY_PREVIOUS contains an invalid base64 key');
+            }
+
+            $keys[] = $decoded;
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Keys that are accepted when verifying Comms signatures: COMMS_KEY first, then COMMS_KEY_PREVIOUS
+     * @return list<string>
+     */
+    public function getCommsVerificationKeys(): array
+    {
+        $current = $this->getCommsKey();
+        $keys = $current === '' ? [] : [$current];
+        return [...$keys, ...$this->getCommsKeyPrevious()];
     }
 
     public function getComponent(): Component

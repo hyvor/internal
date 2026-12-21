@@ -6,6 +6,10 @@ use Hyvor\Internal\Bundle\Comms\CommsInterface;
 use Hyvor\Internal\Bundle\Comms\Exception\CommsApiFailedException;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
+/**
+ * @deprecated replaced by AsyncCommsMessage(Handler). Kept to drain messages queued by older versions.
+ * Remove in the next major version.
+ */
 #[AsMessageHandler]
 class AsyncMessageHandler
 {

@@ -6,7 +6,7 @@ use Hyvor\Internal\Bundle\Comms\Event\AbstractEvent;
 use Hyvor\Internal\Component\Component;
 
 /**
- * @extends AbstractEvent<object>
+ * @extends AbstractEvent<TestEventToCoreResponse|null>
  */
 class TestEventToCore extends AbstractEvent
 {

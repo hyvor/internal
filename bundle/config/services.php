@@ -30,7 +30,6 @@ return function (ContainerConfigurator $container): void {
             '../../src/Billing/Usage',
             '../../src/Metric',
             '../../src/Http',
-            '../../src/routes',
             '../../src/InternalServiceProvider.php',
             '../../src/CloudApi/InternalCloudApiTokenProvider.php'
         ]);
@@ -44,6 +43,5 @@ return function (ContainerConfigurator $container): void {
     }
 
 //    $services->load('Hyvor\\Internal\\User\\', '../../src/User');
-//    $services->load('Hyvor\\Internal\\InternalApi\\', '../../src/InternalApi');
 //    $services->load('Hyvor\\Internal\\Util\\', '../../src/Util');
 };

@@ -13,7 +13,6 @@ use Hyvor\Internal\Bundle\Comms\CommsInterface;
 use Hyvor\Internal\Component\Component;
 use Hyvor\Internal\Internationalization\I18n;
 use Hyvor\Internal\Metric\MetricService;
-use Illuminate\Support\Facades\App;
 use Illuminate\Support\ServiceProvider;
 use Prometheus\CollectorRegistry;
 use Prometheus\Storage\APCng;
@@ -30,7 +29,6 @@ class InternalServiceProvider extends ServiceProvider
     {
         $this->setInterfaceBindings();
         $this->config();
-        $this->routes();
         $this->i18n();
         $this->metrics();
         $this->fake();
@@ -72,16 +70,9 @@ class InternalServiceProvider extends ServiceProvider
             config('internal.i18n.default_locale'),
             // laravel does not support sudo
             null,
-            null
+            null,
+            (string)config('internal.comms_key_previous'),
         ));
-    }
-
-    private function routes(): void
-    {
-        // testing routes
-        if (App::environment('testing')) {
-            $this->loadRoutesFrom(__DIR__ . '/routes/testing.php');
-        }
     }
 
     private function i18n(): void

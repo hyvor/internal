@@ -41,7 +41,7 @@ class SymfonyKernel extends Kernel
             ],
             'messenger' => [
                 'transports' => [
-                    'default' => 'in-memory',
+                    'default' => 'in-memory://',
                 ],
                 'routing' => [],
             ],

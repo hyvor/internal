@@ -10,6 +10,24 @@
 - `CloudJwt` optional `aud` claim (`CloudJwt::create(aud:)`, `CloudApiService::createJwtToken(aud:)`, `getAudience()`):
   the resource server an OAuth token is for, ex: `https://mcp.hyvor.com/relay`. Product APIs do not check it.
 
+## 5.0.0 - Upcoming
+
+- Comms uses signed JSON instead of `serialize()` / `unserialize()` (#134). See COMMS.md.
+  - Every event must be registered in `CommsEventRegistry` (stable wire name + response class).
+  - Responses are signed and bound to the request. Requests have a unique id, and replays are rejected (409),
+    using `cache.app`.
+  - Backward compatible: requests also include the legacy serialized event, and legacy requests/responses are still
+    accepted (with `unserialize()` restricted to an allowlist). The legacy format will be removed in the next major
+    version, once all components are updated.
+  - `sendAsync()` dispatches `AsyncCommsMessage` (JSON-safe). `AsyncMessage` is deprecated.
+  - `CommsInterface::verifySignature()` added.
+- New optional `COMMS_KEY_PREVIOUS` env (comma-separated) to rotate `COMMS_KEY` without downtime. See COMMS.md.
+- New Comms event: ToCore\User\GetUsers (`GetUsers::byIds()`, `::byEmails()`, `::byUsernames()`).
+  `Auth::fromIds()`, `fromEmails()`, `fromUsernames()` (and singular variants) now use it.
+  Requires core with the `GetUsersListener`.
+- InternalApi removed (`InternalApi`, `InternalApiMethod`, `InternalApiMiddleware`, `InternalApiFromMiddleware`,
+  `CallsInternalApi`, `CallsInternalApiSymfony`, `InternalApiTesting`, and the exceptions). Use Comms instead.
+
 ## 4.0.0 - 2026-02-01
 
 - Organization support
@@ -63,9 +81,9 @@
 ## 3.1.1 - 2025-08-05
 
 - Adds Sudo support
-   - SudoUser entity added
-   - SudoUserService added for applications to use sudo
-   - `sudo:list`, `sudo:add`, `sudo:remove` commands added (Symfony only)
+  - SudoUser entity added
+  - SudoUserService added for applications to use sudo
+  - `sudo:list`, `sudo:add`, `sudo:remove` commands added (Symfony only)
 
 ## 3.1.0 - 2025-08-05
 
@@ -82,9 +100,9 @@
 ## 3.0.6 - 2025-07-24
 
 - Dependency on Symfony security bundle is removed (going forward use custom listeners in products)
-    - HasHyvorUser removed
-    - HyvorAuthenticator removed
-    - UserRole removed
+  - HasHyvorUser removed
+  - HyvorAuthenticator removed
+  - UserRole removed
 
 ## 3.0.3 - 2025-06-01
 
