@@ -5,6 +5,7 @@ parameters:
 		- tests
 		- types
 		- bundle
+		- bin
 	excludePaths:
 	    - types/tests/data
 includes:

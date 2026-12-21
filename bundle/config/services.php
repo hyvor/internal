@@ -16,7 +16,8 @@ return function (ContainerConfigurator $container): void {
         ->load('Hyvor\\Internal\\Bundle\\', '../src')
         ->exclude([
             '../src/Comms/Event',
-            '../src/Testing'
+            '../src/Testing',
+            '../src/TrustedProxies/TrustedProxyRanges.php',
         ]);
 
     $internalServices = $services

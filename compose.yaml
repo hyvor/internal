@@ -8,6 +8,7 @@ services:
     volumes:
       - ./bundle:/app/bundle
       - ./src:/app/src
+      - ./bin:/app/bin
       - ./bundle:/app/bundle
       - ./tests:/app/tests
       - ./types:/app/types
