@@ -114,40 +114,32 @@ class OidcController extends AbstractController
      */
     private function safeRedirect(string $url, Request $request): string
     {
-        $fallback = '/';
-
         // browsers strip tabs/newlines and treat \ as / (e.g. "/\evil.com" becomes "//evil.com")
-        if ($url === '' || str_contains($url, '\\') || preg_match('/[\x00-\x1F\x7F]/', $url)) {
-            return $fallback;
+        if (
+            $url === '' ||
+            str_contains($url, '\\') ||
+            preg_match('/[\x00-\x1F\x7F]/', $url) // ASCII control characters
+        ) {
+            return '/';
         }
 
         // local path, but not a protocol-relative URL (//evil.com)
         if (str_starts_with($url, '/')) {
-            return str_starts_with($url, '//') ? $fallback : $url;
+            return str_starts_with($url, '//') ? '/' : $url;
         }
 
-        // parsed the same way browsers do (scheme and host lowercased, default port dropped)
-        $parsed = Url::parse($url);
-        $requestOrigin = Url::parse($request->getSchemeAndHttpHost());
-        if (
-            $parsed === null ||
-            $requestOrigin === null ||
-            $parsed->getUsername() !== null ||
-            $parsed->getPassword() !== null
-        ) {
-            return $fallback;
-        }
+        // the parser lowercases the scheme and host and drops default ports, like browsers do.
+        // matching the request's scheme also rules out javascript:, data:, etc.
+        $target = Url::parse($url);
+        $origin = Url::parse($request->getSchemeAndHttpHost());
 
-        $scheme = $parsed->getScheme();
-        if ($scheme !== 'http' && $scheme !== 'https') {
-            return $fallback;
-        }
+        $sameOrigin = $target !== null && $origin !== null &&
+            $target->getUsername() === null && // any userinfo (user@, :pass@) sets a username
+            $target->getScheme() === $origin->getScheme() &&
+            $target->getAsciiHost() === $origin->getAsciiHost() &&
+            $target->getPort() === $origin->getPort();
 
-        $sameOrigin = $scheme === $requestOrigin->getScheme() &&
-            $parsed->getAsciiHost() === $requestOrigin->getAsciiHost() &&
-            $parsed->getPort() === $requestOrigin->getPort();
-
-        return $sameOrigin ? $url : $fallback;
+        return $sameOrigin ? $url : '/';
     }
 
     #[Route('/logout', methods: 'GET')]
