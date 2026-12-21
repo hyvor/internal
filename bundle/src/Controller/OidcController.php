@@ -18,6 +18,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Uri\WhatWg\Url;
 
 class OidcController extends AbstractController
 {
@@ -46,7 +47,7 @@ class OidcController extends AbstractController
         $session = $request->getSession();
         $state = bin2hex(random_bytes(16));
         $nonce = bin2hex(random_bytes(16));
-        $redirectUrl = $request->query->getString('redirect', '/');
+        $redirectUrl = $this->safeRedirect($request->query->getString('redirect', '/'), $request);
 
         $session->set(self::SESSION_STATE_KEY, $state);
         $session->set(self::SESSION_NONCE_KEY, $nonce);
@@ -74,6 +75,7 @@ class OidcController extends AbstractController
         $sessionState = $session->get(self::SESSION_STATE_KEY);
         $sessionNonce = $session->get(self::SESSION_NONCE_KEY);
         $sessionRedirect = $session->get(self::SESSION_REDIRECT_KEY, '/');
+        $sessionRedirect = $this->safeRedirect(is_string($sessionRedirect) ? $sessionRedirect : '/', $request);
 
         if ($requestState !== $sessionState) {
             throw new BadRequestHttpException('Invalid state parameter.');
@@ -103,6 +105,41 @@ class OidcController extends AbstractController
         ]);
 
         return new RedirectResponse($sessionRedirect);
+    }
+
+    /**
+     * Prevents open redirects after login.
+     * Allows local paths (/console) and absolute URLs on the same origin as the request
+     * (authUrl() generates these from the current request URL). Anything else falls back to /.
+     */
+    private function safeRedirect(string $url, Request $request): string
+    {
+        // browsers strip tabs/newlines and treat \ as / (e.g. "/\evil.com" becomes "//evil.com")
+        if (
+            $url === '' ||
+            str_contains($url, '\\') ||
+            preg_match('/[\x00-\x1F\x7F]/', $url) // ASCII control characters
+        ) {
+            return '/';
+        }
+
+        // local path, but not a protocol-relative URL (//evil.com)
+        if (str_starts_with($url, '/')) {
+            return str_starts_with($url, '//') ? '/' : $url;
+        }
+
+        // the parser lowercases the scheme and host and drops default ports, like browsers do.
+        // matching the request's scheme also rules out javascript:, data:, etc.
+        $target = Url::parse($url);
+        $origin = Url::parse($request->getSchemeAndHttpHost());
+
+        $sameOrigin = $target !== null && $origin !== null &&
+            $target->getUsername() === null && // any userinfo (user@, :pass@) sets a username
+            $target->getScheme() === $origin->getScheme() &&
+            $target->getAsciiHost() === $origin->getAsciiHost() &&
+            $target->getPort() === $origin->getPort();
+
+        return $sameOrigin ? $url : '/';
     }
 
     #[Route('/logout', methods: 'GET')]

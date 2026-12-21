@@ -378,4 +378,41 @@ class OidcCallbackTest extends SymfonyTestCase
         $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame('/back', $response->getTargetUrl());
     }
+
+    private function successfulCallbackWithRedirect(string $redirectUrl): RedirectResponse
+    {
+        [
+            'privateKeyPem' => $privateKeyPem,
+            'jwks' => $jwks
+        ] = OidcTestingUtils::generateKey();
+
+        $this->setHttpClientResponse([
+            $this->wellKnownResponse(),
+            new JsonMockResponse(['id_token' => $this->createIdToken($privateKeyPem)]),
+            new JsonMockResponse($jwks),
+        ]);
+        $this->setTestOidcEnv();
+
+        $response = $this->kernel->handle($this->createRequest(redirectUrl: $redirectUrl), catch: false);
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        return $response;
+    }
+
+    public function test_does_not_redirect_to_external_url_from_session(): void
+    {
+        $response = $this->successfulCallbackWithRedirect('https://evil.example/phish');
+        $this->assertSame('/', $response->getTargetUrl());
+    }
+
+    public function test_does_not_redirect_to_protocol_relative_url_from_session(): void
+    {
+        $response = $this->successfulCallbackWithRedirect('//evil.example');
+        $this->assertSame('/', $response->getTargetUrl());
+    }
+
+    public function test_redirects_to_same_origin_absolute_url(): void
+    {
+        $response = $this->successfulCallbackWithRedirect('http://localhost/console?a=1');
+        $this->assertSame('http://localhost/console?a=1', $response->getTargetUrl());
+    }
 }
