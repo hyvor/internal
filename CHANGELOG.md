@@ -12,6 +12,16 @@
 
 ## 5.0.0 - Upcoming
 
+- Comms uses signed JSON instead of `serialize()` / `unserialize()` (#134). See COMMS.md.
+  - Every event must be registered in `CommsEventRegistry` (stable wire name + response class).
+  - Responses are signed and bound to the request. Requests have a unique id, and replays are rejected (409),
+    using `cache.app`.
+  - Backward compatible: requests also include the legacy serialized event, and legacy requests/responses are still
+    accepted (with `unserialize()` restricted to an allowlist). The legacy format will be removed in the next major
+    version, once all components are updated.
+  - `sendAsync()` dispatches `AsyncCommsMessage` (JSON-safe). `AsyncMessage` is deprecated.
+  - `CommsInterface::verifySignature()` added.
+- New optional `COMMS_KEY_PREVIOUS` env (comma-separated) to rotate `COMMS_KEY` without downtime. See COMMS.md.
 - New Comms event: ToCore\User\GetUsers (`GetUsers::byIds()`, `::byEmails()`, `::byUsernames()`).
   `Auth::fromIds()`, `fromEmails()`, `fromUsernames()` (and singular variants) now use it.
   Requires core with the `GetUsersListener`.
@@ -23,17 +33,17 @@
 - Organization support
 - Hyvor\Internal\Laravel\LogFake removed
 - TestEventDispatcher moved
-    - ::enable() is removed, and no longer needed. Test env automatically sets event_dispatcher to TestEventDispatcher
+  - ::enable() is removed, and no longer needed. Test env automatically sets event_dispatcher to TestEventDispatcher
 - BillingInterface license() and licenses() method signatures changed
 - BillingFake $license argument removed. license() calls licenses() now. Setting licenses for all called organizations is required now
 - Comms API
-    - a shared COMMS_KEY env variable is required for component-to-componet communication
+  - a shared COMMS_KEY env variable is required for component-to-componet communication
 - ResourceInterface and resource registering in the core is removed
 - New Comms events
-    - ToCore\License\GetLicense
-    - ToCore\OrgMigration\InitOrg
-    - ToCore\OrgMigration\EnsureMembers
-    - ToCore\User\GetMe
+  - ToCore\License\GetLicense
+  - ToCore\OrgMigration\InitOrg
+  - ToCore\OrgMigration\EnsureMembers
+  - ToCore\User\GetMe
 - AuthInterface now has me() method instead of check()
 - AuthMethod removed. Deployment added.
 - CommsInterface instead of using Comms directly
@@ -71,9 +81,9 @@
 ## 3.1.1 - 2025-08-05
 
 - Adds Sudo support
-    - SudoUser entity added
-    - SudoUserService added for applications to use sudo
-    - `sudo:list`, `sudo:add`, `sudo:remove` commands added (Symfony only)
+  - SudoUser entity added
+  - SudoUserService added for applications to use sudo
+  - `sudo:list`, `sudo:add`, `sudo:remove` commands added (Symfony only)
 
 ## 3.1.0 - 2025-08-05
 
@@ -90,9 +100,9 @@
 ## 3.0.6 - 2025-07-24
 
 - Dependency on Symfony security bundle is removed (going forward use custom listeners in products)
-    - HasHyvorUser removed
-    - HyvorAuthenticator removed
-    - UserRole removed
+  - HasHyvorUser removed
+  - HyvorAuthenticator removed
+  - UserRole removed
 
 ## 3.0.3 - 2025-06-01
 

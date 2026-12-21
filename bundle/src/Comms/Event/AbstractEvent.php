@@ -3,6 +3,7 @@
 namespace Hyvor\Internal\Bundle\Comms\Event;
 
 use Hyvor\Internal\Component\Component;
+use Symfony\Component\Serializer\Attribute\Ignore;
 
 /**
  * @template TResponse of object|null = null
@@ -12,11 +13,14 @@ abstract class AbstractEvent
 {
 
     /**
+     * Not part of the event payload: sent back separately in the Comms response
      * @var TResponse
      */
+    #[Ignore]
     private ?object $response = null;
 
     /** @var ErrorType|null */
+    #[Ignore]
     private ?array $error = null;
 
     /**

@@ -6,6 +6,10 @@ use Hyvor\Internal\Bundle\Comms\Event\AbstractEvent;
 use Hyvor\Internal\Component\Component;
 use Symfony\Component\Messenger\Attribute\AsMessage;
 
+/**
+ * @deprecated replaced by AsyncCommsMessage(Handler). Kept to drain messages queued by older versions.
+ * Remove in the next major version.
+ */
 #[AsMessage]
 class AsyncMessage {
 

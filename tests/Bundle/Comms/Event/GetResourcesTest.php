@@ -5,6 +5,7 @@ namespace Hyvor\Internal\Tests\Bundle\Comms\Event;
 use Hyvor\Internal\Bundle\Comms\Event\FromCore\Resource\GetResources;
 use Hyvor\Internal\Bundle\Comms\Event\FromCore\Resource\GetResourcesResponse;
 use Hyvor\Internal\Bundle\Comms\Event\FromCore\Resource\OrganizationResource;
+use Hyvor\Internal\Bundle\Comms\Serializer\CommsSerializer;
 use Hyvor\Internal\Component\Component;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -46,9 +47,10 @@ class GetResourcesTest extends TestCase
     {
         $response = new GetResourcesResponse([new OrganizationResource(10, 'My Blog', ['website.read'])]);
 
-        $unserialized = unserialize(serialize($response));
+        $serializer = new CommsSerializer();
+        $decoded = $serializer->denormalize($serializer->normalize($response), GetResourcesResponse::class);
 
-        $this->assertEquals($response, $unserialized);
+        $this->assertEquals($response, $decoded);
     }
 
 }

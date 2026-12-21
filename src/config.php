@@ -18,6 +18,11 @@ return [
     'comms_key' => env('COMMS_KEY', ''),
 
     /**
+     * @see InternalConfig::$commsKeyPrevious
+     */
+    'comms_key_previous' => env('COMMS_KEY_PREVIOUS', ''),
+
+    /**
      * @see InternalConfig::$deployment
      */
     'deployment' => env('DEPLOYMENT', 'on-prem'),

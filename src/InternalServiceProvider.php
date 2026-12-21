@@ -70,7 +70,8 @@ class InternalServiceProvider extends ServiceProvider
             config('internal.i18n.default_locale'),
             // laravel does not support sudo
             null,
-            null
+            null,
+            (string)config('internal.comms_key_previous'),
         ));
     }
 

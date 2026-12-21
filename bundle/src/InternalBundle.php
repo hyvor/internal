@@ -119,6 +119,7 @@ class InternalBundle extends AbstractBundle
                 $config['i18n']['default'],
                 $sudoPermissionsEnum,
                 $sudoRoleEnum,
+                '%env(string:default::COMMS_KEY_PREVIOUS)%',
             ]);
 
         $services

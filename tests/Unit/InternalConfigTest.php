@@ -59,4 +59,66 @@ class InternalConfigTest extends SymfonyTestCase
         $this->assertStringEndsWith('/tests/Unit/Resource', $internalConfig->getI18nFolder());
     }
 
+    private function configWithPrevious(string $previous): InternalConfig
+    {
+        return new InternalConfig(
+            appSecret: 'c2VjcmV0',
+            commsKey: base64_encode('current'),
+            component: 'core',
+            deployment: 'cloud',
+            instance: 'https://hyvor.com',
+            privateInstance: null,
+            fake: false,
+            i18nFolder: 'i18n',
+            i18nDefaultLocale: 'en',
+            sudoPermissionEnum: null,
+            sudoRoleEnum: null,
+            commsKeyPrevious: $previous,
+        );
+    }
+
+    public function test_comms_key_previous(): void
+    {
+        $none = $this->configWithPrevious('');
+        $this->assertSame('current', $none->getCommsKey());
+        $this->assertSame([], $none->getCommsKeyPrevious());
+        $this->assertSame(['current'], $none->getCommsVerificationKeys());
+
+        $one = $this->configWithPrevious(base64_encode('old'));
+        $this->assertSame('current', $one->getCommsKey());
+        $this->assertSame(['old'], $one->getCommsKeyPrevious());
+        $this->assertSame(['current', 'old'], $one->getCommsVerificationKeys());
+
+        $many = $this->configWithPrevious(' ' . base64_encode('old1') . ' ,, ' . base64_encode('old2') . ',');
+        $this->assertSame(['old1', 'old2'], $many->getCommsKeyPrevious());
+        $this->assertSame(['current', 'old1', 'old2'], $many->getCommsVerificationKeys());
+    }
+
+    public function test_comms_key_previous_rejects_invalid_base64(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('COMMS_KEY_PREVIOUS contains an invalid base64 key');
+
+        $this->configWithPrevious(base64_encode('old') . ',not base64!')->getCommsKeyPrevious();
+    }
+
+    public function test_comms_verification_keys_without_comms_key(): void
+    {
+        $config = new InternalConfig(
+            appSecret: 'c2VjcmV0',
+            commsKey: '',
+            component: 'core',
+            deployment: 'cloud',
+            instance: 'https://hyvor.com',
+            privateInstance: null,
+            fake: false,
+            i18nFolder: 'i18n',
+            i18nDefaultLocale: 'en',
+            sudoPermissionEnum: null,
+            sudoRoleEnum: null,
+            commsKeyPrevious: base64_encode('old'),
+        );
+        $this->assertSame(['old'], $config->getCommsVerificationKeys());
+    }
+
 }

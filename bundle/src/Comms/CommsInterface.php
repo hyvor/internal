@@ -8,7 +8,15 @@ use Hyvor\Internal\Component\Component;
 
 interface CommsInterface {
 
+    /**
+     * HMAC-SHA256 (hex) of the content with COMMS_KEY
+     */
     public function signature(string $content): string;
+
+    /**
+     * Whether the signature matches the content with COMMS_KEY or any of COMMS_KEY_PREVIOUS
+     */
+    public function verifySignature(string $content, string $signature): bool;
 
     /**
      * @template TResponse of object|null
