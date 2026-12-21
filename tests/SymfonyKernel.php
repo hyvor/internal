@@ -36,6 +36,7 @@ class SymfonyKernel extends Kernel
     ): void {
         $container->extension('framework', [
             'test' => true,
+            'trusted_proxies' => '%env(trusted_proxies:default::HYVOR_TEST_TRUSTED_PROXIES)%',
             'cache' => [
                 'app' => 'cache.adapter.array',
             ],

@@ -9,6 +9,8 @@
 - `ScopeInterface` requires `isOrgLevel()` and `description()`
 - `CloudJwt` optional `aud` claim (`CloudJwt::create(aud:)`, `CloudApiService::createJwtToken(aud:)`, `getAudience()`):
   the resource server an OAuth token is for, ex: `https://mcp.hyvor.com/relay`. Product APIs do not check it.
+- `trusted_proxies` env var processor (`%env(trusted_proxies:TRUSTED_PROXIES)%`) that expands `private_ranges`,
+  `cloudflare` and `bunny` keywords into IP ranges. Ranges are updated by a daily workflow. See README "Trusted Proxies".
 
 ## 4.0.0 - 2026-02-01
 
