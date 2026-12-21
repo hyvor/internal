@@ -37,7 +37,6 @@ trait UpdatesInternalConfig
     ): void {
         $reflection = new \ReflectionObject($object);
         $property = $reflection->getProperty($property);
-        $property->setAccessible(true);
         $property->setValue($object, $value);
     }
 
