@@ -18,6 +18,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Uri\WhatWg\Url;
 
 class OidcController extends AbstractController
 {
@@ -74,7 +75,6 @@ class OidcController extends AbstractController
         $sessionState = $session->get(self::SESSION_STATE_KEY);
         $sessionNonce = $session->get(self::SESSION_NONCE_KEY);
         $sessionRedirect = $session->get(self::SESSION_REDIRECT_KEY, '/');
-        // validated again in case the session holds a value stored before validation existed
         $sessionRedirect = $this->safeRedirect(is_string($sessionRedirect) ? $sessionRedirect : '/', $request);
 
         if ($requestState !== $sessionState) {
@@ -126,26 +126,28 @@ class OidcController extends AbstractController
             return str_starts_with($url, '//') ? $fallback : $url;
         }
 
-        $parts = parse_url($url);
+        // parsed the same way browsers do (scheme and host lowercased, default port dropped)
+        $parsed = Url::parse($url);
+        $requestOrigin = Url::parse($request->getSchemeAndHttpHost());
         if (
-            $parts === false ||
-            !isset($parts['scheme'], $parts['host']) ||
-            isset($parts['user']) ||
-            isset($parts['pass'])
+            $parsed === null ||
+            $requestOrigin === null ||
+            $parsed->getUsername() !== null ||
+            $parsed->getPassword() !== null
         ) {
             return $fallback;
         }
 
-        $scheme = strtolower($parts['scheme']);
+        $scheme = $parsed->getScheme();
         if ($scheme !== 'http' && $scheme !== 'https') {
             return $fallback;
         }
 
-        $port = $parts['port'] ?? null;
-        $defaultPort = $scheme === 'https' ? 443 : 80;
-        $origin = $scheme . '://' . strtolower($parts['host']) . ($port !== null && $port !== $defaultPort ? ':' . $port : '');
+        $sameOrigin = $scheme === $requestOrigin->getScheme() &&
+            $parsed->getAsciiHost() === $requestOrigin->getAsciiHost() &&
+            $parsed->getPort() === $requestOrigin->getPort();
 
-        return $origin === $request->getSchemeAndHttpHost() ? $url : $fallback;
+        return $sameOrigin ? $url : $fallback;
     }
 
     #[Route('/logout', methods: 'GET')]
